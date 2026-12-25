@@ -268,9 +268,8 @@ function callDialog() {
 	});
 }
 
-function draw() {
-	const asking = state.tables.filter((t) => t.bill && t.bill.asked);
-	if (newAsking(asking.map((t) => t.bill.id))) ring([523, 784]);
+/** The blue band. */
+function drawTop() {
 	topBar.replaceChildren(
 		h("h1", {}, state.shop),
 		h(
@@ -286,8 +285,15 @@ function draw() {
 		),
 		h("a", { href: "/waiter", target: "_blank" }, tr("Take an order")),
 		button(tr("Call…"), callDialog),
+		updateButton() || "",
 		languageButton(),
 	);
+}
+
+function draw() {
+	const asking = state.tables.filter((t) => t.bill && t.bill.asked);
+	if (newAsking(asking.map((t) => t.bill.id))) ring([523, 784]);
+	drawTop();
 	drawLate();
 	drawCalls();
 	const panel = tabs[tab]();
@@ -303,3 +309,4 @@ live(() => {
 	draw();
 	if (tab === "Today") loadDay();
 });
+watchForUpdates();

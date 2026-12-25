@@ -228,6 +228,7 @@ const SCREEN = {
 	"Save a backup": "မိတ္တူ သိမ်းမည်",
 	Version: "ဗားရှင်း",
 	"This is version {0}.": "လက်ရှိ ဗားရှင်း {0}",
+	Update: "ဗားရှင်းအသစ်",
 	"Look for an update": "ဗားရှင်းအသစ် ရှာ",
 	"Looking…": "ရှာနေသည်…",
 	"This is the newest version.": "နောက်ဆုံးဗားရှင်း ဖြစ်သည်",

@@ -8,10 +8,10 @@
 | `src/orders.rs`, `src/discount.rs`, `src/calls.rs`, `src/menu.rs`, `src/sheet.rs` | what changes the data |
 | `src/view.rs`, `src/report.rs` | what only reads it |
 | `src/db.rs`, `src/update.rs` | the database and its daily copy; the update button |
-|  `web/common.js`, `web/words.js`, `web/join.js` | shared by all pages; `words.js` has the Burmese; `join.js` is the first page |
+| `web/common.js`, `web/words.js`, `web/join.js` | shared by all pages; `words.js` has the Burmese; `join.js` is the first page |
 | `web/bills.js`, `web/calls.js` | tables and bills, and calling, for the pages that need them |
 | `web/waiter.js`, `web/kitchen.js`, `web/counter.js` | one screen each |
-| `web/menu.js`, `web/today.js`, `web/reports.js`, `web/setup.js` | the other tabs of the counter |
+| `web/menu.js`, `web/today.js`, `web/reports.js`, `web/setup.js`, `web/update.js` | the other tabs of the counter |
 | `tests/evening.mjs` | a whole evening in a real browser, one function per scene |
 
 The files in `web/` are built into the program: run `cargo build` after changing one. The

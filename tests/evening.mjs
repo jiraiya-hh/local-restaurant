@@ -1,22 +1,30 @@
 // Plays one evening: join, order, cook, serve, pay, power cut, and who may do what.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import { createServer } from "node:http";
 import { openPage, sleep, startBrowser, until } from "./browser.mjs";
 
 const START = Date.now();
 const OUT = "/tmp/table-order-test";
 const HOME = "http://localhost:18080";
+const UPDATES = 18081;
 const PROGRAM = "./target/debug/local-restaurant";
 const JSON_POST = { method: "POST", headers: { "Content-Type": "application/json" } };
 
 fs.mkdirSync(OUT, { recursive: true });
 const data = fs.mkdtempSync(`${OUT}/data-`);
+// Stands in for GitHub, so the test needs no internet. At first there is nothing new.
+let newest = "v0.0.1";
+const github = createServer((_, answer) =>
+	answer.end(JSON.stringify({ tag_name: newest, assets: [] })),
+).listen(UPDATES, "127.0.0.1");
 let server = startServer();
 let fails = 0;
 
 function startServer() {
 	const args = ["--folder", data, "--port", "18080", "--demo", "--no-browser"];
-	return spawn(PROGRAM, args, { stdio: "inherit" });
+	const env = { ...process.env, LOCAL_RESTAURANT_UPDATES: `http://127.0.0.1:${UPDATES}` };
+	return spawn(PROGRAM, args, { stdio: "inherit", env });
 }
 
 function ok(name, good, found = "") {
@@ -411,6 +419,22 @@ async function reports({ su, counter }) {
 	ok("waiter sees no reports", (await statusOf(su, "report?period=2026")) === 403);
 }
 
+/** A new version comes out during the evening. */
+async function updateAppears({ su, counter }) {
+	const shown = () => counter.ev(`!!document.querySelector("header .news")`);
+	ok("no update button without a new version", !(await shown()));
+	newest = "v9.9.9";
+	await counter.go(`${HOME}/counter`);
+	ok("the update button appears by itself", await until(shown));
+	await counter.click("Update", ".news");
+	ok("it says which version", await counter.has("Version 9.9.9 is ready."));
+	await counter.shot("35-update");
+	await counter.click("Update now");
+	ok("no update while guests are here", await counter.has("still have an open bill"));
+	await counter.click("Close");
+	ok("waiters see no update button", !(await su.ev(`!!document.querySelector(".news")`)));
+}
+
 async function burmeseCounter({ counter }) {
 	await counter.go(`${HOME}/counter`);
 	await counter.click("မြန်မာ");
@@ -545,6 +569,7 @@ const SCENES = [
 	powerCut,
 	changeCode,
 	reports,
+	updateAppears,
 	burmeseCounter,
 	burmeseOrder,
 	strangers,
@@ -565,6 +590,7 @@ try {
 	fails += 1;
 } finally {
 	server.kill();
+	github.close();
 	await browser?.stop();
 	fs.rmSync(data, { recursive: true, force: true });
 }

@@ -1,4 +1,4 @@
-// The Set-up tab of the counter: joining, tables, the restaurant, backup and updates.
+// The Set-up tab of the counter: joining, tables, the restaurant and backup.
 let shopData = null;
 let setupPanel = null;
 
@@ -42,51 +42,6 @@ function joinCard({ role, code, qr }) {
 		),
 		h("p", { class: "code" }, code),
 		button(tr("New code"), renew),
-	);
-}
-
-async function installUpdate(say) {
-	say(tr("Updating… please do not switch off the laptop."));
-	try {
-		await api("update", {}, 600);
-		say(tr("Done. Starting the new version…"));
-	} catch (err) {
-		say(err.message);
-	}
-}
-
-async function lookForUpdate(say) {
-	say(tr("Looking…"));
-	try {
-		const offer = await api("update", undefined, 30);
-		if (!offer.newer) {
-			say(tr("This is the newest version."));
-			return;
-		}
-		const advice = tr(
-			"Update after closing. It takes a minute or two, your data is backed up first, and the program restarts by itself.",
-		);
-		say(
-			h("b", {}, tr("Version {0} is ready.", offer.version)),
-			h("p", { class: "soft" }, advice),
-			button(tr("Update now"), () => installUpdate(say), "main"),
-		);
-	} catch (err) {
-		say(err.message);
-	}
-}
-
-/** The version, and an update when the person asks for one. */
-function versionCard() {
-	const news = div("");
-	const say = (first, ...rest) => news.replaceChildren(h("p", {}, first), ...rest);
-	return h(
-		"section",
-		{},
-		h("h2", {}, tr("Version")),
-		h("p", {}, tr("This is version {0}.", state.version)),
-		button(tr("Look for an update"), () => lookForUpdate(say)),
-		news,
 	);
 }
 

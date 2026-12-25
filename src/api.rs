@@ -159,6 +159,7 @@ fn pages() -> Router<App> {
 		("/today.js", SCRIPT, include_str!("../web/today.js")),
 		("/reports.js", SCRIPT, include_str!("../web/reports.js")),
 		("/setup.js", SCRIPT, include_str!("../web/setup.js")),
+		("/update.js", SCRIPT, include_str!("../web/update.js")),
 	];
 	files.into_iter().fold(Router::new(), |pages, (path, kind, text)| {
 		let head = [(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-cache")];

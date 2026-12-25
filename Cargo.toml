@@ -1,6 +1,6 @@
 [package]
 name = "local-restaurant"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2021"
 license = "MIT"
 description = "Restaurant orders over local Wi-Fi: waiter, kitchen and counter"

@@ -190,6 +190,11 @@ small {
 	border-color: #fff;
 	font-weight: 600;
 }
+#app > header .news {
+	background: var(--busy);
+	border-color: var(--busy);
+	color: var(--ink);
+}
 #app > header a,
 #app > header .quiet {
 	color: #fff;

@@ -70,10 +70,11 @@ Dishes that are not in the file stay on the menu.
 
 ## Update
 
-**Set-up → Look for an update**, with internet and after all bills are paid. The data is
-backed up, the download is checked and tried out, and the program restarts by itself. The
-earlier version stays in the same folder as `local-restaurant-old`. The program never looks
-for updates on its own.
+When a new version is out, a yellow **Update** button appears on the counter. Tap it after
+all bills are paid. The data is backed up, the download is checked and tried out, and the program restarts by itself. The
+earlier version stays in the same folder as `local-restaurant-old`. For this the
+counter asks GitHub every six hours, if there is internet; it sends nothing about your
+restaurant and installs nothing without your tap. **Set-up → Look for an update** asks at once.
 
 ## Build and check
 
