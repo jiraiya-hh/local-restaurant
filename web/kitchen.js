@@ -16,7 +16,7 @@ function tap(work) {
 function ticketCard(lines) {
 	const first = lines[0], age = minutes(first.sent_at);
 	const cooking = lines.filter((l) => l.status === "cooking");
-	return h("article", { class: age >= 20 ? "late" : "" },
+	return h("article", { class: age >= state.late_after ? "late" : "" },
 		h("header", {}, h("h2", {}, `Table ${first.table}`),
 			h("span", {}, `${age} min · ${first.waiter}`)),
 		lines.map((l) => {

@@ -62,6 +62,7 @@ pub fn state(conn: &Connection, role: Role) -> Result<Value> {
 	let mut all = json!({
 		"role": role.name(), "now": now, "menu": menu, "waiting": waiting,
 		"shop": db::setting(conn, "shop")?, "currency": db::setting(conn, "currency")?,
+		"late_after": db::late_after(conn)?,
 	});
 	if role != Role::Kitchen {
 		all["tables"] = tables(conn)?.into();

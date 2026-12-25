@@ -1,5 +1,5 @@
 // The counter: tables and payment, the menu, today's takings, set-up.
-const newAsking = newcomers();
+const newAsking = newcomers(), newLate = newcomers();
 let tab = "Tables", tableId = null, dayData = null, shopData = null, wantedDay = null;
 let lastCategory = "", lastKitchen = true;
 
@@ -96,7 +96,7 @@ function tablesTab() {
 			+ (t.id === tableId ? " chosen" : ""), onclick: () => { tableId = t.id; draw(); } },
 			t.bill && takenBy(t.bill), h("b", {}, t.name),
 			t.bill ? h("span", {}, money(t.bill.total)) : h("span", { class: "soft" }, "Free"),
-			t.bill && h("small", {}, t.bill.asked ? "Wants to pay" : `${minutes(t.bill.opened_at)} min`)))),
+			t.bill && tableNews(t.bill)))),
 		billPanel(state.tables.find((t) => t.id === tableId)));
 }
 
@@ -258,6 +258,7 @@ let setupPanel = null;
 /** Made once per visit, for the same reason as the dish form. */
 function buildSetup() {
 	const shop = h("input", { value: shopData.shop, maxLength: 60 });
+	const late = h("input", { type: "number", min: 1, max: 240, value: shopData.late_after });
 	const currency = h("input", { value: shopData.currency, maxLength: 8 });
 	const name = h("input", { placeholder: "Table name or number", maxLength: 20 });
 	return h("div", { class: "columns" },
@@ -273,8 +274,10 @@ function buildSetup() {
 			h("div", { id: "tablelist" })),
 		h("section", {}, h("h2", {}, "Restaurant"),
 			h("label", {}, "Name", shop), h("label", {}, "Money sign", currency),
+			h("label", {}, "Warn when a table waits longer than (minutes)", late),
 			h("button", { class: "main", onclick: async () => {
-				if (await change("shop", { shop: shop.value, currency: currency.value })) toast("Saved.");
+				if (await change("shop", { shop: shop.value, currency: currency.value,
+					late_after: Math.round(Number(late.value)) })) toast("Saved.");
 			} }, "Save"),
 			h("h2", {}, "Backup"), h("p", {}, "Save a copy on a USB stick at the end of each day."),
 			h("a", { class: "button", href: "/api/backup" }, "Save a backup")));
@@ -301,8 +304,21 @@ function show(name) {
 }
 
 const tabs = { Tables: tablesTab, Menu: menuTab, Today: dayTab, "Set-up": setupTab };
-const top_ = h("header"), content = h("div");
-$("app").append(top_, content);
+const top_ = h("header"), lateBox = h("div"), content = h("div");
+$("app").append(top_, lateBox, content);
+
+/** Orders that wait too long, on every tab; it rings once for each order. */
+function drawLate() {
+	const orders = new Map();
+	for (const l of state.waiting.filter((w) => minutes(w.sent_at) >= state.late_after)) {
+		orders.set(l.ticket, [...(orders.get(l.ticket) || []), l]);
+	}
+	if (newLate([...orders.keys()])) ring([440, 440, 440]);
+	lateBox.replaceChildren(...[...orders.values()].map((lines) => h("div", { class: "latebar", role: "alert" },
+		h("b", {}, `Table ${lines[0].table} has waited ${minutes(lines[0].sent_at)} min`),
+		h("span", {}, lines.map((l) => `${l.qty} × ${l.name} (${l.status === "ready"
+			? "ready, nobody took it" : "still cooking"})`).join(", ")))));
+}
 
 function draw() {
 	const asking = state.tables.filter((t) => t.bill && t.bill.asked);
@@ -310,12 +326,14 @@ function draw() {
 	top_.replaceChildren(h("h1", {}, state.shop), h("nav", {}, Object.keys(tabs).map((name) =>
 		h("button", { class: name === tab ? "chip on" : "chip", onclick: () => show(name) }, name))),
 		h("a", { href: "/waiter", target: "_blank" }, "Take an order"));
+	drawLate();
 	const panel = tabs[tab]();
 	// Putting the same form in again would take the cursor out of it.
 	if (content.firstChild === panel) return;
 	content.replaceChildren(panel);
 }
 
+soundReminder();
 live(() => {
 	if (tab !== "Today" || document.activeElement.type !== "date") draw();
 	// While a date is being chosen, the page stays as it is.

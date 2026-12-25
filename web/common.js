@@ -187,6 +187,20 @@ function takenBy(bill) {
 	return h("i", { class: "who" }, names[0] + (names.length > 1 ? ` +${names.length - 1}` : ""));
 }
 
+/** How long the guests have waited for the oldest dish not served yet; null if none. */
+function waitOf(bill) {
+	const waiting = bill.lines.filter((l) => l.status !== "served");
+	return waiting.length ? Math.max(...waiting.map((l) => minutes(l.sent_at))) : null;
+}
+
+/** The small line on a table: a long wait comes before everything else. */
+function tableNews(bill) {
+	const wait = waitOf(bill);
+	if (wait !== null && wait >= state.late_after) return h("small", { class: "latewait" }, `Waits ${wait} min`);
+	if (bill.asked) return h("small", {}, "Wants to pay");
+	return h("small", {}, wait === null ? "All served" : `Waits ${wait} min`);
+}
+
 /** Subtotal and discount, shown only when there is a discount. */
 function discountRows(bill) {
 	if (!bill.discount) return null;

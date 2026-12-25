@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 // Plays one evening: join, order, cook, serve, pay, power cut, and who may do what.
 const T0=Date.now(), out="/tmp/table-order-test", port=18080, prof=process.env.HOME+"/snap/chromium/common/to-test-"+process.pid;
@@ -123,6 +123,19 @@ await w2.click("I take it");
   await c.cmd("Emulation.setEmulatedMedia",{media:"print"});await c.shot("8-receipt");await c.cmd("Emulation.setEmulatedMedia",{media:""});
   await c.click("Today",".chip");ok("today total",await c.has("8,000 Ks")&&await c.has("Discounts given"));await c.shot("9-today");
   await c.click("Set-up",".chip");await c.has("Shows only what to cook");await c.shot("10-setup");
+  // a long wait: the order of table 2 is made 26 minutes older
+  ok("no warning too early",!(await c.text()).includes("has waited"));
+  ok("wait shown on the waiter's table",await w2.has("Waits 0 min"));
+  execFileSync("python3",["-c","import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=5);c.execute(\"update ticket set sent_at=sent_at-1560 where bill_id=(select b.id from bill b join dining_table d on d.id=b.table_id where d.name='2' and b.status='open')\");c.commit()",data+"/table-order.db"]);
+  await c.ev("window.rings=0;ring=()=>{window.rings++}");
+  await k.click("Sold out");await k.click("Tomato");await k.click("Close");
+  ok("counter is warned on any tab",await c.has("Table 2 has waited 26 min")&&await c.has("still cooking"));
+  ok("counter rings once",await c.ev("draw(),draw(),window.rings")===1,await c.ev("window.rings"));
+  ok("late on the waiter's table",await w2.has("Waits 26 min"));
+  await c.click("Tables",".chip");await c.shot("12-late");await c.click("Set-up",".chip");
+  const setLate=n=>c.ev(`api("shop",{shop:"My Restaurant",currency:"Ks",late_after:${n}}).then(()=>200,e=>e.status)`);
+  ok("limit can be changed",await setLate(30)===200&&await until(async()=>!(await c.text()).includes("has waited")));
+  ok("strange limit refused",await setLate(0)===409);await setLate(25);
   // power cut: kill the server, order meanwhile, restart
   await w.click("‹ Tables");await w.click("3",".table");await w.click("Rice",".chip");await w.click("ထမင်းကြော်");
   srv.kill("SIGKILL");await sleep(300);await w.click("Send 1");

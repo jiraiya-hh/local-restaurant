@@ -30,6 +30,8 @@ Dishes that are not in the file stay on the menu.
 - **Waiter:** tap the table, tap the dishes, Send. Ready food appears on top; any free waiter taps **I take it**,
   and it leaves the other phones. The table shows who took the order.
 - **Kitchen:** oldest order first. Tap a dish when it is ready; tap again to take it back.
+- **Waiting:** every table shows how long its guests wait for food. After 25 minutes (change
+  it in Set-up) the counter rings and shows the table in red.
 - **Counter:** tap a table, Pay. A receipt is optional. **Discount** takes off a
   percentage or an amount, and is logged. Cancelling, prices and reopening are logged in Today.
 

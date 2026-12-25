@@ -129,3 +129,7 @@ dialog .dishform { grid-template-columns: 1fr; margin-bottom: 12px; }
 .sumrow + .total { padding-top: 4px; }
 .percents > * { flex-basis: 80px; } dialog .inline { margin-bottom: 12px; }
 @media print { #receipt .sumrow { padding: 2px 0; color: #000; } }
+.latewait { color: var(--bad); font-weight: 700; }
+.latebar { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; padding: 12px 16px; border-radius: 10px;
+	background: var(--bad); color: #fff; }
+.table { padding-inline: 4px; } .table small { white-space: nowrap; }

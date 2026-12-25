@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS line_waiting ON order_line(status) WHERE status IN ('
 CREATE TABLE IF NOT EXISTS log (
 	id INTEGER PRIMARY KEY, at INTEGER NOT NULL DEFAULT (unixepoch()),
 	who TEXT NOT NULL, what TEXT NOT NULL);
-INSERT OR IGNORE INTO setting VALUES ('shop', 'My Restaurant'), ('currency', 'Ks');
+INSERT OR IGNORE INTO setting VALUES ('shop', 'My Restaurant'), ('currency', 'Ks'), ('late_after', '25');
 ";
 
 /// Opens the file, creating it on the first run. Every change is flushed to the
@@ -135,6 +135,11 @@ pub fn setting(conn: &Connection, key: &str) -> Result<String> {
 			r.get(0)
 		})?,
 	)
+}
+
+/// Minutes after which food that has not been served counts as late.
+pub fn late_after(conn: &Connection) -> Result<i64> {
+	Ok(setting(conn, "late_after")?.parse().unwrap_or(25))
 }
 
 pub fn set_setting(conn: &Connection, key: &str, value: &str) -> Result<()> {

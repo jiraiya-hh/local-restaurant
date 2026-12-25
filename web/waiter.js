@@ -121,7 +121,7 @@ function tablesView() {
 			t.bill && takenBy(t.bill), h("b", {}, t.name),
 			t.bill ? h("span", {}, money(t.bill.total)) : h("span", { class: "soft" }, "Free"),
 			drafts[t.id] ? h("small", {}, drafts[t.id].sending ? "Sending…" : "Not sent yet")
-				: t.bill && t.bill.asked && h("small", {}, "Wants to pay")))),
+				: t.bill && tableNews(t.bill)))),
 		!state.tables.length && h("p", { class: "soft" }, "The counter has not added any tables yet."),
 	];
 }

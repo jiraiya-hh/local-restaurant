@@ -468,6 +468,7 @@ async fn shop(State(app): State<App>) -> Done {
 	}
 	Ok(Json(json!({
 		"shop": db::setting(&conn, "shop")?, "currency": db::setting(&conn, "currency")?,
+		"late_after": db::late_after(&conn)?,
 		"address": address, "joins": joins,
 	})))
 }
@@ -476,10 +477,15 @@ async fn shop(State(app): State<App>) -> Done {
 struct Shop {
 	shop: String,
 	currency: String,
+	late_after: i64,
 }
 
 async fn save_shop(State(app): State<App>, Json(body): Json<Shop>) -> Done {
+	if !(1..=240).contains(&body.late_after) {
+		return refuse("Please choose between 1 and 240 minutes.");
+	}
 	app.change(|c| {
+		db::set_setting(c, "late_after", &body.late_after.to_string())?;
 		db::set_setting(c, "shop", body.shop.trim())?;
 		db::set_setting(c, "currency", body.currency.trim())
 	})
