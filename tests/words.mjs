@@ -30,7 +30,7 @@ const plain = (text) => text.replaceAll('"', "'").replace(/\{\w*\}/g, "{}");
 const known = new Set(Object.keys(words.MESSAGES).map(plain));
 const spoken = [...rust.matchAll(/(?:refuse|refuse\(format!|NotAllowed|Refused|Refused\(format!|push\(format!|=> format!|write!\(f, |&format!|format!)\(?\s*"([^"\n]+)"/g)]
 	.map((m) => plain(m[1])).filter((m) => /^([A-Z]|\{\} (is|for|already))/.test(m) && m.includes(" ")
-		&& !/^(Port|Please open this|ALTER|Cancelled)/.test(m));
+		&& !/^(Port|Please open this|ALTER|DELETE|SELECT|Cancelled)/.test(m));
 for (const text of new Set(spoken)) if (!known.has(text)) problems.push(`message without Burmese: ${text}`);
 const all = plain(rust);
 for (const text of known) if (!all.includes(text) && !text.startsWith("Cancelled")) problems.push(`message not used: ${text}`);

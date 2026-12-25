@@ -349,13 +349,21 @@ function drawLate() {
 			? tr("ready, nobody took it") : tr("still cooking")})`).join(", ")))));
 }
 
+function callDialog() {
+	dialog(tr("Who should come?"), (close) => [h("div", { class: "choices" },
+		[["waiter", tr("Waiters")], ["kitchen", tr("Kitchen")]].map(([to, name]) =>
+			h("button", { class: "main big", onclick: async () => { if (await sendCall(to)) close(); } }, name)))]);
+}
+
 function draw() {
 	const asking = state.tables.filter((t) => t.bill && t.bill.asked);
 	if (newAsking(asking.map((t) => t.bill.id))) ring([523, 784]);
 	top_.replaceChildren(h("h1", {}, state.shop), h("nav", {}, Object.keys(tabs).map((name) =>
 		h("button", { class: name === tab ? "chip on" : "chip", onclick: () => show(name) }, tr(name)))),
-		h("a", { href: "/waiter", target: "_blank" }, tr("Take an order")), languageButton());
+		h("a", { href: "/waiter", target: "_blank" }, tr("Take an order")),
+		h("button", { onclick: callDialog }, tr("Call…")), languageButton());
 	drawLate();
+	drawCalls();
 	const panel = tabs[tab]();
 	// Putting the same form in again would take the cursor out of it.
 	if (content.firstChild === panel) return;

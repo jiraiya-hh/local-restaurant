@@ -24,6 +24,20 @@ const STOCK = {
 
 /** Texts of the screens. */
 const SCREEN = {
+	"Call…": "ခေါ်ရန်…",
+	"Call a waiter": "စားပွဲထိုး ခေါ်ရန်",
+	"Call the counter": "ကောင်တာ ခေါ်ရန်",
+	"Counter called": "ကောင်တာ ခေါ်ထားသည်",
+	"Who should come?": "ဘယ်သူ့ကို ခေါ်မလဲ",
+	"Called: {0}": "ခေါ်ထားသည် - {0}",
+	"Please come to the kitchen": "မီးဖိုချောင်သို့ လာပေးပါ",
+	"Please come to the counter": "ကောင်တာသို့ လာပေးပါ",
+	"Help needed at table {0}": "စားပွဲ {0} တွင် အကူအညီလို",
+	"{0} needs help": "{0} အကူအညီလို",
+	"Coming": "လာပြီ",
+	"{0} is coming": "{0} လာနေပြီ",
+	"All right": "ကောင်းပြီ",
+	"Stop": "ရပ်ရန်",
 	// Everywhere
 	"Tables": "စားပွဲများ",
 	"Table {0}": "စားပွဲ {0}",
@@ -223,6 +237,9 @@ const SCREEN = {
 
 /** Messages that come from the laptop. */
 const MESSAGES = {
+	"This call is for another screen.": "အခြားမျက်နှာပြင်အတွက် ခေါ်ထားခြင်း ဖြစ်သည်",
+	"This call is already over.": "ဤခေါ်ဆိုမှု ပြီးသွားပြီ",
+	"{0} is already coming.": "{0} လာနေပြီ",
 	"Please open the address shown on the counter screen.": "ကောင်တာမျက်နှာပြင်ရှိ လိပ်စာကို ဖွင့်ရန်",
 	"This can only be done on the counter laptop.": "ကောင်တာကွန်ပျူတာတွင်သာ လုပ်နိုင်သည်",
 	"Please join with the code from the counter.": "ကောင်တာမှ ကုဒ်ဖြင့် ဝင်ရန်",

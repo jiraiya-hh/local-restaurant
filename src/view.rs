@@ -70,7 +70,7 @@ pub fn state(conn: &Connection, role: Role) -> Result<Value> {
 	let mut all = json!({
 		"role": role.name(), "version": crate::update::VERSION, "now": now, "menu": menu, "waiting": waiting, "stopped": stopped,
 		"shop": db::setting(conn, "shop")?, "currency": db::setting(conn, "currency")?,
-		"late_after": db::late_after(conn)?,
+		"late_after": db::late_after(conn)?, "calls": crate::calls::list(conn, role)?,
 	});
 	if role != Role::Kitchen {
 		all["tables"] = tables(conn)?.into();

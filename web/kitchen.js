@@ -67,7 +67,8 @@ function draw() {
 	$("app").replaceChildren(...[
 		h("header", {}, h("h1", {}, tr("Kitchen")), h("div", { class: "together" },
 			[...together].filter(([, n]) => n > 1).map(([name, n]) => h("span", {}, `${name} × ${n}`))),
-			h("button", { onclick: soldOutDialog }, tr("Sold out…")), languageButton()),
+			h("button", { onclick: soldOutDialog }, tr("Sold out…")),
+			h("button", { onclick: tap(() => sendCall("waiter")) }, tr("Call a waiter")), languageButton()),
 		tickets.length ? h("div", { class: "tickets" }, tickets.map(ticketCard))
 			: h("p", { class: "empty" }, tr("Nothing to cook")),
 		ready.length > 0 && h("section", { class: "taken" },
@@ -75,6 +76,7 @@ function draw() {
 			ready.map((l) => h("button", { onclick: tap(() => setStatus(l, "cooking")) },
 				`${tr("Table {0}", l.table)}: ${l.qty} × ${l.name}`))),
 	].filter(Boolean));
+	drawCalls();
 }
 
 soundReminder();

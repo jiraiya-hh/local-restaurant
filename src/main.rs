@@ -1,6 +1,7 @@
 //! Local Restaurant: one program on the counter laptop; tablets use it through the browser.
 
 mod api;
+mod calls;
 mod db;
 mod discount;
 mod error;

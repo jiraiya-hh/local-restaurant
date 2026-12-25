@@ -36,7 +36,9 @@ Dishes that are not in the file stay on the menu.
   it in Set-up) the counter rings and shows the table in red.
 - **Counter:** tap a table, Pay. A receipt is optional. **Discount** takes off a
   percentage or an amount, and is logged. Cancelling, prices and reopening are logged in Today.
-
+- **Calling:** the kitchen can call a waiter, a waiter the counter (also for one table), and the
+  counter calls waiters or the kitchen. The other screen rings and shows the message until
+  somebody taps **Coming**; the caller then sees who comes.
 - **Reports:** a month or a year at a time: takings, busiest hours, best-selling dishes, and
   all bills as a spreadsheet.
 - **Language:** each device switches between English and Burmese (မြန်မာ) by itself. The words

@@ -174,3 +174,10 @@ details { color: var(--soft); } details td { padding: 2px 24px 2px 0; } summary 
 .cook strong { display: inline-block; padding: 0 10px; border-radius: 6px; background: var(--busy); font-size: 17px; }
 .cook.stopped { border: 2px dashed var(--bad); color: var(--soft); }
 dialog > .main, dialog > .danger { display: block; width: 100%; margin-top: 12px; }
+#calls { position: fixed; z-index: 6; left: 16px; bottom: 16px; width: min(560px, calc(100vw - 32px));
+	border: 3px solid var(--ink); border-radius: 8px; background: var(--busy); }
+#calls div { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 10px 10px 18px; font-size: 21px; }
+#calls div + div { border-top: 1px solid var(--ink); }
+#calls button { min-width: 110px; min-height: 56px; border-color: var(--ink); font-weight: 700; }
+.readybar .call { background: var(--busy); color: var(--ink); } .readybar .call i { color: var(--ink); }
+.readyline .call { background: var(--busy); border-color: var(--ink); color: var(--ink); }

@@ -53,6 +53,11 @@ CREATE TABLE IF NOT EXISTS order_line (
 	status TEXT NOT NULL CHECK (status IN ('cooking','ready','served','cancelled')));
 CREATE INDEX IF NOT EXISTS line_ticket ON order_line(ticket_id);
 CREATE INDEX IF NOT EXISTS line_waiting ON order_line(status) WHERE status IN ('cooking','ready');
+CREATE TABLE IF NOT EXISTS call (
+	id INTEGER PRIMARY KEY, caller TEXT NOT NULL, called TEXT NOT NULL,
+	table_id INTEGER REFERENCES dining_table(id), who TEXT NOT NULL DEFAULT '',
+	at INTEGER NOT NULL DEFAULT (unixepoch()),
+	answered_by TEXT NOT NULL DEFAULT '', answered_at INTEGER);
 CREATE TABLE IF NOT EXISTS log (
 	id INTEGER PRIMARY KEY, at INTEGER NOT NULL DEFAULT (unixepoch()),
 	who TEXT NOT NULL, what TEXT NOT NULL);

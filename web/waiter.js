@@ -121,23 +121,38 @@ function changeDialog(line) {
 function readyBar() {
 	const ready = state.waiting.filter((l) => l.status === "ready");
 	if (newReady(ready.map((l) => l.id))) ring([660, 880, 1100]);
+	const calls = callsHere();
+	ringCalls();
 	if (tableId !== null) {
 		// While ordering, the bar keeps one fixed height so that the dishes never move.
 		const names = [...new Set(ready.map((l) => l.table))].join(", ");
+		const back = () => { tableId = null; draw(); scrollTo(0, 0); };
+		if (calls.length) {
+			return h("section", { class: "readyline" }, h("button", { class: "call", onclick: back }, `${callText(calls[0])} ›`));
+		}
 		return h("section", { class: "readyline" }, ready.length === 0
-			? h("p", {}, tr("No food waiting")) : h("button", { onclick: () => { tableId = null; draw(); scrollTo(0, 0); } },
+			? h("p", {}, tr("No food waiting")) : h("button", { onclick: back },
 				tr("Food ready: table {0} ›", names)));
 	}
-	return ready.length > 0 && h("section", { class: "readybar" }, ready.map((l) =>
+	return calls.length + ready.length > 0 && h("section", { class: "readybar" }, calls.map((c) =>
+		h("button", { class: "call", onclick: () => change(`call/${c.id}/answer`, { who: myName() }) },
+			h("b", { class: "grow" }, callText(c)), h("i", {}, tr("Coming")))), ready.map((l) =>
 		h("button", { onclick: () => change(`line/${l.id}/status`, { status: "served", who: myName() }) },
 			h("b", {}, tr("Table {0}", l.table)), h("span", {}, `${l.qty} × ${l.name}`,
 				l.note && h("em", {}, ` ${noteText(l.note)}`),
 				h("small", {}, tr("Order: {0}", l.waiter))), h("i", {}, tr("I take it")))));
 }
 
+/** Calls the counter; the button tells that the call is out. */
+function callButton(table) {
+	const out = state.calls.some((c) => c.from === "waiter" && !c.answered_by
+		&& (table ? c.table === table.name : !c.table && c.who === myName()));
+	return h("button", { onclick: () => sendCall("counter", table) }, out ? tr("Counter called") : tr("Call the counter"));
+}
+
 function tablesView() {
 	return [
-		h("header", {}, h("h1", {}, tr("Tables")), h("a", { href: "/" }, myName())),
+		h("header", {}, h("h1", {}, tr("Tables")), callButton(null), h("a", { href: "/" }, myName())),
 		h("div", { class: "tables" }, state.tables.map((t) => h("button", {
 			class: "table" + (t.bill ? " open" : "") + (t.bill && t.bill.asked ? " asked" : ""),
 			onclick: () => { tableId = t.id; category = null; showBill = false; draw(); scrollTo(0, 0); } },
@@ -206,7 +221,7 @@ function billView(table) {
 			h("button", { class: "big", onclick: () => moveDialog(table, myName(), (id) => {
 				tableId = id;
 				draw();
-			}) }, tr("Move table"))),
+			}) }, tr("Move table")), callButton(table)),
 	];
 }
 

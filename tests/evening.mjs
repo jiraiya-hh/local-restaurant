@@ -85,6 +85,18 @@ await w2.click("I take it");
   ok("waiter cannot mark sold out",await post(w,"dish/1/available",{available:false})===403);
   ok("kitchen cannot order",await post(k,"order",{table_id:1,waiter:"x",request_key:"x",lines:[{item_id:1,qty:1}]})===403);
   ok("kitchen gets no bills",await k.ev(`fetch("/api/state").then(r=>r.json()).then(s=>s.tables===undefined)`));
+  // calling each other
+  await sleep(400);await k.click("Call a waiter");ok("waiters are called",await w.has("Please come to the kitchen")&&await w2.has("Please come to the kitchen"));
+  ok("kitchen sees that it called",await k.has("Called: Waiters"));await w2.shot("31-called");await w2.click("Coming");
+  ok("kitchen sees who comes",await k.has("Su is coming"));ok("the others stop ringing",await until(async()=>!(await w.text()).includes("Please come")));
+  await k.shot("32-coming");await k.click("All right");ok("the line goes away",await until(async()=>!(await k.text()).includes("is coming")));
+  await w2.click("6",".table");await c.click("Call…");await c.click("Waiters");ok("a call shows while ordering",await w2.has("Please come to the counter ›"));await w2.shot("33-call-ordering");
+  await w2.click("Please come");await w2.click("Coming");ok("counter sees who comes",await c.has("Su is coming"));await c.click("All right");
+  await w2.click("Call the counter");ok("counter is called",await c.has("Su needs help"));await c.shot("34-counter-called");await c.click("Coming");
+  ok("the waiter is told",await w2.has("Counter is coming"));
+  await c.click("Call…");await c.click("Kitchen",".main");ok("kitchen is called",await k.has("Please come to the counter"));
+  ok("waiter cannot answer for the kitchen",await post(w,`call/${(await(await fetch(`http://localhost:${port}/api/state`)).json()).calls.at(-1).id}/answer`,{who:"Aye"})===403);
+  await k.click("Coming");ok("counter hears of it",await c.has("Kitchen is coming"));await c.click("All right");
   // the guests of table 6 change their minds after sending
   await w2.click("6",".table");await w2.click("ရှမ်းခေါက်ဆွဲ");await w2.click("မုန့်ဟင်းခါး");await w2.click("Send 2");await w2.has("Aye");
   await w2.click("6",".table");await w2.click("Bill 5,500");await w2.click("Change");await w2.shot("29-change");

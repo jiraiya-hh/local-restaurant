@@ -193,6 +193,55 @@ function newcomers() {
 	};
 }
 
+const here = document.body.className;
+const sendCall = (to, table) => change("call", { from: here, to, table_id: table ? table.id : null, who: myName() });
+const callsHere = () => state.calls.filter((c) => c.to === here && !c.answered_by);
+
+/** What a call says to the screen that is called. */
+function callText(call) {
+	if (call.table) return tr("Help needed at table {0}", call.table);
+	if (call.from === "waiter") return tr("{0} needs help", call.who);
+	return call.from === "kitchen" ? tr("Please come to the kitchen") : tr("Please come to the counter");
+}
+
+const newCalls = newcomers(), newAnswers = newcomers();
+let lastCallRing = 0;
+/** Rings for a new call, and again every 15 s in its first two minutes until somebody comes. */
+function ringCalls() {
+	const open = callsHere();
+	const fresh = newCalls(open.map((c) => `${c.id} ${c.at}`));
+	if (fresh || (open.some((c) => minutes(c.at) < 2) && Date.now() - lastCallRing > 15000)) {
+		lastCallRing = Date.now();
+		ring([784, 622, 784, 622]);
+	}
+	const answered = state.calls.filter((c) => c.from === here && c.answered_by
+		&& (here !== "waiter" || c.who === myName()));
+	if (newAnswers(answered.map((c) => c.id))) {
+		ring([622, 784]);
+		if (here === "waiter") toast(tr("{0} is coming", tr("Counter")));
+	}
+}
+
+/** The calls of the kitchen and the counter: over the page at the bottom, so nothing moves. */
+function drawCalls() {
+	ringCalls();
+	const line = (text, button, work) => h("div", {}, h("b", {}, text), h("button", { onclick: work }, button));
+	const lines = [
+		...callsHere().map((c) => line(callText(c), tr("Coming"),
+			() => change(`call/${c.id}/answer`, { who: here === "kitchen" ? "Kitchen" : "Counter" }))),
+		...state.calls.filter((c) => c.from === here).map((c) => {
+			const called = c.to === "waiter" ? tr("Waiters") : tr("Kitchen");
+			const end = () => change(`call/${c.id}/end`);
+			if (!c.answered_by) return line(tr("Called: {0}", called), tr("Stop"), end);
+			return line(tr("{0} is coming", c.to === "waiter" ? c.answered_by : called), tr("All right"), end);
+		})];
+	let box = $("calls");
+	if (!box) box = document.body.appendChild(h("section", { id: "calls", role: "alert" }));
+	box.replaceChildren(...lines);
+	box.hidden = lines.length === 0;
+	document.body.style.paddingBottom = lines.length ? `${box.offsetHeight + 16}px` : "";
+}
+
 /** Who took the order, for the corner of a table: the first waiter, "+1" for others. */
 function takenBy(bill) {
 	const names = [...new Set(bill.lines.map((l) => l.waiter))];

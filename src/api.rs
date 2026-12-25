@@ -2,7 +2,7 @@
 
 use crate::db::Role;
 use crate::error::{refuse, Error, Result};
-use crate::{db, discount, menu, orders, report, sheet, update, view};
+use crate::{calls, db, discount, menu, orders, report, sheet, update, view};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -98,6 +98,9 @@ pub fn router(app: App) -> Router {
 		.route("/api/state", get(state))
 		.route("/api/events", get(events))
 		.route("/api/line/{id}/status", post(set_status))
+		.route("/api/call", post(call))
+		.route("/api/call/{id}/answer", post(answer_call))
+		.route("/api/call/{id}/end", post(end_call))
 		.merge(waiter)
 		.merge(kitchen)
 		.route_layer(middleware::from_fn_with_state(app.clone(), only_staff));
@@ -409,6 +412,36 @@ async fn change_line(
 
 async fn seen(State(app): State<App>, Path(id): Path<i64>) -> Done {
 	app.change(|c| orders::seen(c, id))
+}
+
+async fn call(
+	State(app): State<App>,
+	Extension(role): Extension<Role>,
+	Json(new): Json<calls::NewCall>,
+) -> Done {
+	app.change(|c| calls::call(c, role, &new))
+}
+
+#[derive(Deserialize)]
+struct Coming {
+	who: String,
+}
+
+async fn answer_call(
+	State(app): State<App>,
+	Extension(role): Extension<Role>,
+	Path(id): Path<i64>,
+	Json(body): Json<Coming>,
+) -> Done {
+	app.change(|c| calls::answer(c, role, id, &body.who))
+}
+
+async fn end_call(
+	State(app): State<App>,
+	Extension(role): Extension<Role>,
+	Path(id): Path<i64>,
+) -> Done {
+	app.change(|c| calls::end(c, role, id))
 }
 
 #[derive(Deserialize)]
