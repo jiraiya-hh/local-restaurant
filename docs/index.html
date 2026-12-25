@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Restaurant: orders over your own Wi-Fi</title>
+<meta name="description" content="Free ordering software for a small restaurant. Waiters order on their phones, the kitchen cooks from a screen, the counter takes payment. No internet needed.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Local Restaurant">
+<meta property="og:description" content="Waiters order on their phones, the kitchen cooks from a screen, the counter takes payment. No internet needed.">
+<meta property="og:image" content="https://jiraiya-hh.github.io/local-restaurant/img/preview.png">
+<meta property="og:url" content="https://jiraiya-hh.github.io/local-restaurant/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#35619b">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+	<a class="brand" href="#top"><img src="favicon.svg" alt="" width="30" height="30">Local Restaurant</a>
+	<nav><a href="#how">How it works</a><a href="#download">Download</a><a href="https://github.com/jiraiya-hh/local-restaurant">GitHub</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+	<h1>From the table to the kitchen in one tap</h1>
+	<p>Waiters order on their own phones. The kitchen cooks from a screen. The counter sees what every table owes. It all runs on one laptop and your own Wi-Fi.</p>
+	<div class="cta"><a class="btn first" href="#download">Download</a><a class="btn" href="#how">How it works</a></div>
+	<p class="facts">Free · No internet needed · English and မြန်မာ</p>
+	<div class="stage">
+		<img class="screen laptop" src="img/counter.webp" width="2480" height="1440" alt="The counter: eight tables with their amounts and waiting times, and the bill of table 2">
+		<img class="screen phone" src="img/tables.webp" width="780" height="1400" alt="A waiter's phone: food is ready for table 2">
+	</div>
+</div></section>
+
+<section id="how"><div class="wrap">
+	<h2>Ready before the first guest</h2>
+	<div class="steps">
+		<div><b>1</b><h3>Open it on the laptop</h3><p>Unpack the download and start it. There is nothing to install. The counter page opens by itself.</p></div>
+		<div><b>2</b><h3>Add tables and dishes</h3><p>Type them in, or bring the menu from an Excel or CSV file.</p></div>
+		<div><b>3</b><h3>Scan to join</h3><p>Waiters scan one picture, the kitchen another. The page opens in the browser, so phones need no app.</p></div>
+	</div>
+</div></section>
+
+<section class="tint"><div class="wrap">
+	<div class="pair turn">
+		<div class="words"><h2>For the waiter</h2>
+			<ul><li>Tap the table, tap the dishes, send.</li>
+			<li>Notes such as "No chilli" are one tap.</li>
+			<li>The phone rings when food is ready. Any free waiter takes it.</li>
+			<li>If the Wi-Fi drops, the order waits and is sent once, when the line is back.</li></ul></div>
+		<div class="phones">
+			<img class="screen" src="img/order.webp" width="780" height="1400" loading="lazy" alt="Taking an order for table 4">
+			<img class="screen" src="img/burmese.webp" width="780" height="1400" loading="lazy" alt="The tables on a waiter's phone, in Burmese">
+		</div>
+	</div>
+	<div class="pair">
+		<div class="words"><h2>For the kitchen</h2>
+			<ul><li>The oldest order comes first.</li>
+			<li>The same dish for several tables is added up on top.</li>
+			<li>Tap a dish when it is ready, and the waiters hear it.</li>
+			<li>Changed and cancelled dishes are marked until the cook has seen them.</li></ul></div>
+		<img class="screen" src="img/kitchen.webp" width="2200" height="1640" loading="lazy" alt="The kitchen screen with four orders; table 3 has waited 27 minutes and is marked red">
+	</div>
+</div></section>
+
+<section><div class="wrap">
+	<h2>For the counter</h2>
+	<div class="list">
+		<div><h3>Nobody is forgotten</h3><p>After 25 minutes without food, a table turns red and the counter rings. You choose the minutes.</p></div>
+		<div><h3>Bills and discounts</h3><p>Cash or phone payment, with the change worked out. A discount is a percentage or an amount. Receipts are optional.</p></div>
+		<div><h3>Call each other</h3><p>One tap rings the kitchen, the waiters or the counter with a short message, until somebody answers "Coming".</p></div>
+		<div><h3>Month and year</h3><p>Takings, busiest hours and best-selling dishes, and every bill as a spreadsheet.</p></div>
+		<div><h3>Everyone in their place</h3><p>Waiters see tables, the kitchen sees dishes. Only the laptop takes payment and changes prices.</p></div>
+		<div><h3>Your data stays with you</h3><p>Everything is in one file on your laptop, with a copy every day. A power cut does not lose a sent order.</p></div>
+	</div>
+</div></section>
+
+<section id="download" class="tint"><div class="wrap">
+	<h2>Download</h2>
+	<p class="lead">You need one laptop, a Wi-Fi router, and any phones or tablets you already have.</p>
+	<div class="get">
+		<div><h3>Windows</h3><p>Unpack it and double-click <code>local-restaurant.exe</code>. If Windows says it "protected your PC", choose <em>More info</em>, then <em>Run anyway</em>: the program is not signed. Allow <strong>private networks</strong> when the firewall asks, or the phones cannot connect.</p>
+			<a class="btn" href="https://github.com/jiraiya-hh/local-restaurant/releases/latest/download/local-restaurant-windows-x64.zip">Download for Windows</a></div>
+		<div><h3>Linux</h3><p>For any 64-bit (x86) Linux. Unpack it and run <code>./local-restaurant</code> in a terminal.</p>
+			<a class="btn" href="https://github.com/jiraiya-hh/local-restaurant/releases/latest/download/local-restaurant-linux-x64.tar.gz">Download for Linux</a></div>
+	</div>
+	<p class="note">To try it with sample dishes, start it with <code>--demo</code>. Later versions come through <strong>Set-up → Look for an update</strong>. Keep staff on their own Wi-Fi, apart from guests. <a href="https://github.com/jiraiya-hh/local-restaurant#readme">Full instructions</a> · <a href="https://github.com/jiraiya-hh/local-restaurant/releases">All versions</a></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">Free to use, change and share under the <a href="https://github.com/jiraiya-hh/local-restaurant/blob/main/LICENSE">MIT licence</a>. Something wrong or missing? <a href="https://github.com/jiraiya-hh/local-restaurant/issues">Tell us on GitHub</a>.</div></footer>
+</body>
+</html>

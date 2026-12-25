@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: [main]
+    # The website needs no new program.
+    paths-ignore: ["docs/**"]
     tags: ["v*"]
   pull_request:
 permissions:

@@ -4,6 +4,8 @@ Orders for a small restaurant. One program runs on the counter laptop; waiters a
 the kitchen open a page in the browser of any phone or tablet. It needs a Wi-Fi
 router, but no internet.
 
+**Website with pictures: https://jiraiya-hh.github.io/local-restaurant/**
+
 ## Start
 
 Download it from [Releases](https://github.com/jiraiya-hh/local-restaurant/releases) and
