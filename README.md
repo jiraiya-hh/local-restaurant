@@ -77,4 +77,6 @@ for updates on its own.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Free to use, change and share.
+Made by [Hein Htet Linn Nyan](https://www.linkedin.com/in/hein-htet-linn-nyan).
+
+MIT, see [LICENSE](LICENSE). Free to use, change and share; keep the name in the licence.
