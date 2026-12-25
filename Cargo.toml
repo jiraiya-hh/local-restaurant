@@ -2,6 +2,7 @@
 name = "table-order"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 description = "Restaurant orders over local Wi-Fi: waiter, kitchen and counter"
 
 [dependencies]

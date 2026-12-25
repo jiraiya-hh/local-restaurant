@@ -39,3 +39,7 @@ Dishes that are not in the file stay on the menu.
 
     cargo test                              # orders, bills and payment
     cargo build && node tests/evening.mjs   # a whole evening in a real browser (needs Chromium)
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Free to use, change and share.
