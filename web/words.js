@@ -47,7 +47,7 @@ const SCREEN = {
 	"Cooking": "ချက်နေဆဲ",
 	"Ready": "ရပြီ",
 	"Served": "ချပေးပြီး",
-	"Tap here to turn on the alert bell": "သတိပေး ခေါင်းလောင်းသံ ဖွင့်ရန် ဤနေရာကိုနှိပ်",
+	"Tap here to turn on the alert bell": "Alert ဖွင့်ရန်",
 	"No connection to the counter. Trying again…": "ကောင်တာနှင့် ချိတ်မရ။ ထပ်ကြိုးစားနေသည်…",
 	"No connection to the counter. Please try again.": "ကောင်တာနှင့် ချိတ်မရ။ ထပ်ကြိုးစားရန်",
 	"The counter gave a strange answer.": "ကောင်တာမှ အဖြေ မမှန်",
