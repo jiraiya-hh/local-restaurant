@@ -2,7 +2,7 @@
 
 use crate::db::Role;
 use crate::error::{refuse, Error, Result};
-use crate::{db, discount, menu, orders, sheet, update, view};
+use crate::{db, discount, menu, orders, report, sheet, update, view};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -76,6 +76,8 @@ pub fn router(app: App) -> Router {
 		.route("/api/bill/{id}/discount", post(set_discount))
 		.route("/api/bill/{id}/receipt", get(receipt))
 		.route("/api/day", get(day))
+		.route("/api/report", get(report))
+		.route("/api/report.csv", get(report_file))
 		.route("/api/shop", get(shop).post(save_shop))
 		.route("/api/new-code/{role}", post(new_code))
 		.route("/api/backup", get(backup))
@@ -84,11 +86,13 @@ pub fn router(app: App) -> Router {
 	let waiter = Router::new()
 		.route("/api/order", post(place))
 		.route("/api/line/{id}/cancel", post(cancel))
+		.route("/api/line/{id}/change", post(change_line))
 		.route("/api/bill/{id}/ask", post(ask))
 		.route("/api/bill/{id}/move", post(move_bill))
 		.route_layer(middleware::from_fn(not_kitchen));
 	let kitchen = Router::new()
 		.route("/api/dish/{id}/available", post(set_available))
+		.route("/api/line/{id}/seen", post(seen))
 		.route_layer(middleware::from_fn(not_waiter));
 	let staff = Router::new()
 		.route("/api/state", get(state))
@@ -115,20 +119,58 @@ pub fn router(app: App) -> Router {
 			get(|| async { Html(include_str!("../web/counter.html")) }),
 		)
 		.route(
+			"/reports.js",
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/reports.js"),
+				)
+			}),
+		)
+		.route(
+			"/words.js",
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/words.js"),
+				)
+			}),
+		)
+		.route(
 			"/common.js",
-			get(|| file("text/javascript", include_str!("../web/common.js"))),
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/common.js"),
+				)
+			}),
 		)
 		.route(
 			"/waiter.js",
-			get(|| file("text/javascript", include_str!("../web/waiter.js"))),
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/waiter.js"),
+				)
+			}),
 		)
 		.route(
 			"/kitchen.js",
-			get(|| file("text/javascript", include_str!("../web/kitchen.js"))),
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/kitchen.js"),
+				)
+			}),
 		)
 		.route(
 			"/counter.js",
-			get(|| file("text/javascript", include_str!("../web/counter.js"))),
+			get(|| {
+				file(
+					"text/javascript; charset=utf-8",
+					include_str!("../web/counter.js"),
+				)
+			}),
 		)
 		.route(
 			"/style.css",
@@ -351,6 +393,25 @@ async fn cancel(
 }
 
 #[derive(Deserialize)]
+struct Changed {
+	qty: i64,
+	note: String,
+	who: String,
+}
+
+async fn change_line(
+	State(app): State<App>,
+	Path(id): Path<i64>,
+	Json(body): Json<Changed>,
+) -> Done {
+	app.change(|c| orders::change_line(c, id, body.qty, &body.note, &body.who))
+}
+
+async fn seen(State(app): State<App>, Path(id): Path<i64>) -> Done {
+	app.change(|c| orders::seen(c, id))
+}
+
+#[derive(Deserialize)]
 struct Available {
 	available: bool,
 }
@@ -452,6 +513,32 @@ struct Day {
 
 async fn day(State(app): State<App>, Query(q): Query<Day>) -> Done {
 	Ok(Json(view::day(&app.db(), q.date)?))
+}
+
+#[derive(Deserialize)]
+struct Asked {
+	period: String,
+}
+
+async fn report(State(app): State<App>, Query(q): Query<Asked>) -> Done {
+	Ok(Json(report::report(
+		&app.db(),
+		&report::Period::read(&q.period)?,
+	)?))
+}
+
+async fn report_file(State(app): State<App>, Query(q): Query<Asked>) -> Result<Response> {
+	let file = report::spreadsheet(&app.db(), &report::Period::read(&q.period)?)?;
+	let name = format!("attachment; filename=\"takings-{}.csv\"", q.period);
+	let kind = "text/csv; charset=utf-8".to_string();
+	Ok((
+		[
+			(header::CONTENT_TYPE, kind),
+			(header::CONTENT_DISPOSITION, name),
+		],
+		file,
+	)
+		.into_response())
 }
 
 /// What the Set-up page shows: one picture and code for waiters, one for the kitchen.

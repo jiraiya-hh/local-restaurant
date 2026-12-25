@@ -133,3 +133,32 @@ dialog .dishform { grid-template-columns: 1fr; margin-bottom: 12px; }
 .latebar { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; padding: 12px 16px; border-radius: 10px;
 	background: var(--bad); color: #fff; }
 .table { padding-inline: 4px; } .table small { white-space: nowrap; }
+html[lang=my] { line-height: 1.75; } html[lang=my] body { line-height: 1.75; }
+html[lang=my] .table { line-height: 1.6; } html[lang=my] .table small { font-size: 13px; }
+.join > .quiet { float: right; }
+.period { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.period b { min-width: 90px; text-align: center; font-size: 20px; } .period .button { margin-left: auto; }
+.chart { padding: 4px 20px 16px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.plot { position: relative; height: 230px; margin: 28px 0 8px; padding-left: 48px; }
+.grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.grid small { position: absolute; top: -12px; left: 0; padding-right: 6px; background: var(--card); font-size: 13px; }
+.bars { position: relative; display: flex; height: 100%; }
+.column { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+	position: relative; padding: 0 1px 26px; border-radius: 4px; }
+.column::after { content: ""; position: absolute; left: 0; right: 0; bottom: 25px; border-top: 1px solid var(--soft); }
+.column > small { position: absolute; bottom: 0; white-space: nowrap; font-size: 13px; line-height: 22px; }
+.bar { position: relative; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--main); }
+.column:hover .bar, .column:focus .bar { filter: brightness(1.35); }
+.peak { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; }
+.tip { position: absolute; z-index: 4; top: -26px; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px;
+	background: var(--ink); color: #fff; white-space: nowrap; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.tip b, .tip span { display: block; }
+.ranking { display: grid; grid-template-columns: minmax(90px, auto) 1fr auto; gap: 8px 12px; align-items: center; }
+.ranking div { display: flex; gap: 8px; align-items: center; }
+.lying { height: 16px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--main); }
+.amount { color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
+details { color: var(--soft); } details td { padding: 2px 24px 2px 0; } summary { cursor: pointer; }
+.sums b { font-size: 21px; white-space: nowrap; }
+.cook strong { display: inline-block; padding: 0 10px; border-radius: 6px; background: var(--busyline); font-size: 17px; }
+.cook.stopped { border: 2px dashed var(--bad); color: var(--soft); }
+dialog > .main, dialog > .danger { display: block; width: 100%; margin-top: 12px; }

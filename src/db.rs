@@ -94,6 +94,8 @@ fn prepare(conn: &Connection) -> Result<()> {
 fn add_new_columns(conn: &Connection) -> Result<()> {
 	for (table, column, kind) in [
 		("order_line", "served_by", "TEXT NOT NULL DEFAULT ''"),
+		// What the kitchen must notice: 'changed', or 'cancelled' until the cook has seen it.
+		("order_line", "news", "TEXT NOT NULL DEFAULT ''"),
 		("bill", "discount_percent", "INTEGER NOT NULL DEFAULT 0"),
 		("bill", "discount_amount", "INTEGER NOT NULL DEFAULT 0"),
 	] {

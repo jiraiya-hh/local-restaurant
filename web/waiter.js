@@ -50,7 +50,7 @@ async function send(id) {
 		await api("order", { table_id: Number(id), waiter: myName(), request_key: draft.key,
 			lines: draft.lines });
 		draft.lines = [];
-		toast("Sent to the kitchen.");
+		toast(tr("Sent to the kitchen."));
 		if (tableId === Number(id)) tableId = null;
 	} catch (err) {
 		if (err.refused) draft.sending = false;
@@ -64,16 +64,27 @@ setInterval(() => {
 	for (const id of Object.keys(drafts)) if (drafts[id].sending) send(id);
 }, 4000);
 
+/** The usual notes to tap and a place for others. read() gives the note as saved. */
+function noteFields(note) {
+	const words = new Set(note ? note.split(", ") : []);
+	const own = h("input", { placeholder: tr("Something else"), maxLength: 60,
+		value: [...words].filter((w) => !NOTES.includes(w)).join(", ") });
+	const chips = h("div", { class: "choices" }, NOTES.map((n) => h("button", {
+		class: words.has(n) ? "chip on" : "chip",
+		onclick: (e) => {
+			if (!words.delete(n)) words.add(n);
+			e.target.classList.toggle("on");
+		} }, stock(n))));
+	const read = () => [...NOTES.filter((n) => words.has(n)), own.value.trim()].filter(Boolean).join(", ");
+	return { chips, own, read };
+}
+
 function noteDialog(line, dish) {
 	const draft = draftOf(tableId);
 	dialog(dish.name, (close) => {
-		const words = new Set(line.note ? line.note.split(", ") : []);
-		const own = h("input", { placeholder: "Something else", maxLength: 60,
-			value: [...words].filter((w) => !NOTES.includes(w)).join(", ") });
+		const { chips, own, read } = noteFields(line.note);
 		const save = () => {
-			const chosen = NOTES.filter((n) => words.has(n));
-			if (own.value.trim()) chosen.push(own.value.trim());
-			const note = chosen.join(", ");
+			const note = read();
 			// With several plates, the note belongs to one of them.
 			if (line.qty > 1 && note !== line.note) {
 				line.qty -= 1;
@@ -82,16 +93,28 @@ function noteDialog(line, dish) {
 			keep(tableId, draft);
 			close();
 		};
-		return [
-			line.qty > 1 && h("p", { class: "soft" }, "This note is for one plate."),
-			h("div", { class: "choices" }, NOTES.map((n) => h("button", {
-				class: words.has(n) ? "chip on" : "chip",
-				onclick: (e) => {
-					if (!words.delete(n)) words.add(n);
-					e.target.classList.toggle("on");
-				} }, n))),
-			own, h("button", { class: "main big", onclick: save }, "Save note"),
-		].filter(Boolean);
+		return [line.qty > 1 && h("p", { class: "soft" }, tr("This note is for one plate.")), chips, own,
+			h("button", { class: "main big", onclick: save }, tr("Save note"))].filter(Boolean);
+	});
+}
+
+/** Changes a dish that was already sent, as long as it is not ready. */
+function changeDialog(line) {
+	let qty = line.qty;
+	dialog(line.name, (close) => {
+		const { chips, own, read } = noteFields(line.note);
+		const number = h("b", {}, String(qty));
+		const by = (n) => () => { qty = Math.min(99, Math.max(1, qty + n)); number.textContent = qty; };
+		const save = async () => {
+			if (await change(`line/${line.id}/change`, { qty, note: read(), who: myName() })) {
+				close();
+				toast(tr("The kitchen sees the change."));
+			}
+		};
+		return [h("div", { class: "stepper" }, h("button", { onclick: by(-1) }, "−"), number,
+			h("button", { onclick: by(1) }, "+")), chips, own,
+		h("button", { class: "main big", onclick: save }, tr("Save the change")),
+		h("button", { class: "danger", onclick: () => { close(); cancelDialog(line, myName()); } }, tr("Cancel the dish"))];
 	});
 }
 
@@ -102,27 +125,27 @@ function readyBar() {
 		// While ordering, the bar keeps one fixed height so that the dishes never move.
 		const names = [...new Set(ready.map((l) => l.table))].join(", ");
 		return h("section", { class: "readyline" }, ready.length === 0
-			? h("p", {}, "No food waiting") : h("button", { onclick: () => { tableId = null; draw(); scrollTo(0, 0); } },
-				`Food ready: table ${names} ›`));
+			? h("p", {}, tr("No food waiting")) : h("button", { onclick: () => { tableId = null; draw(); scrollTo(0, 0); } },
+				tr("Food ready: table {0} ›", names)));
 	}
 	return ready.length > 0 && h("section", { class: "readybar" }, ready.map((l) =>
 		h("button", { onclick: () => change(`line/${l.id}/status`, { status: "served", who: myName() }) },
-			h("b", {}, `Table ${l.table}`), h("span", {}, `${l.qty} × ${l.name}`,
-				l.note && h("em", {}, ` ${l.note}`),
-				h("small", {}, `Order: ${l.waiter}`)), h("i", {}, "I take it"))));
+			h("b", {}, tr("Table {0}", l.table)), h("span", {}, `${l.qty} × ${l.name}`,
+				l.note && h("em", {}, ` ${noteText(l.note)}`),
+				h("small", {}, tr("Order: {0}", l.waiter))), h("i", {}, tr("I take it")))));
 }
 
 function tablesView() {
 	return [
-		h("header", {}, h("h1", {}, "Tables"), h("a", { href: "/" }, myName())),
+		h("header", {}, h("h1", {}, tr("Tables")), h("a", { href: "/" }, myName())),
 		h("div", { class: "tables" }, state.tables.map((t) => h("button", {
 			class: "table" + (t.bill ? " open" : "") + (t.bill && t.bill.asked ? " asked" : ""),
 			onclick: () => { tableId = t.id; category = null; showBill = false; draw(); scrollTo(0, 0); } },
 			t.bill && takenBy(t.bill), h("b", {}, t.name),
-			t.bill ? h("span", {}, money(t.bill.total)) : h("span", { class: "soft" }, "Free"),
-			drafts[t.id] ? h("small", {}, drafts[t.id].sending ? "Sending…" : "Not sent yet")
+			t.bill ? h("span", {}, money(t.bill.total)) : h("span", { class: "soft" }, tr("Free")),
+			drafts[t.id] ? h("small", {}, drafts[t.id].sending ? tr("Sending…") : tr("Not sent yet"))
 				: t.bill && tableNews(t.bill)))),
-		!state.tables.length && h("p", { class: "soft" }, "The counter has not added any tables yet."),
+		!state.tables.length && h("p", { class: "soft" }, tr("The counter has not added any tables yet.")),
 	];
 }
 
@@ -137,7 +160,7 @@ function menuView() {
 		h("div", { class: "dishes" }, state.menu.filter((d) => d.category === category).map((d) =>
 			h("button", { class: "dish", disabled: !d.available || draft.sending,
 				onclick: () => add(d) }, h("b", {}, d.name),
-				h("span", {}, d.available ? money(d.price) : "Sold out"),
+				h("span", {}, d.available ? money(d.price) : tr("Sold out")),
 				count(d.id) > 0 && h("i", {}, String(count(d.id)))))),
 		draft.lines.length > 0 && draftView(draft),
 	];
@@ -145,45 +168,45 @@ function menuView() {
 
 function draftView(draft) {
 	const dishes = new Map(state.menu.map((d) => [d.id, d]));
-	const gone = { name: "No longer on the menu", price: 0, available: false };
+	const gone = { name: tr("No longer on the menu"), price: 0, available: false };
 	const total = draft.lines.reduce((n, l) => n + l.qty * (dishes.get(l.item_id) || gone).price, 0);
 	const items = draft.lines.reduce((n, l) => n + l.qty, 0);
 	return h("section", { class: "draft" },
 		h("div", { class: "draftlines", id: "draftlines" }, draft.lines.map((l) => {
 			const dish = dishes.get(l.item_id) || gone;
 			return h("div", { class: "row" },
-				h("div", { class: "grow" }, dish.name, !dish.available && h("em", {}, " Sold out"),
-					l.note && h("em", {}, ` ${l.note}`)),
+				h("div", { class: "grow" }, dish.name, !dish.available && h("em", {}, ` ${tr("Sold out")}`),
+					l.note && h("em", {}, ` ${noteText(l.note)}`)),
 				!draft.sending && [
-					h("button", { onclick: () => noteDialog(l, dish) }, "Note"),
-					h("button", { class: "square", "aria-label": "One less", onclick: () => step(l, -1) }, "−")],
+					h("button", { onclick: () => noteDialog(l, dish) }, tr("Note")),
+					h("button", { class: "square", "aria-label": tr("One less"), onclick: () => step(l, -1) }, "−")],
 				h("b", {}, String(l.qty)),
-				!draft.sending && h("button", { class: "square", "aria-label": "One more",
+				!draft.sending && h("button", { class: "square", "aria-label": tr("One more"),
 					onclick: () => step(l, 1) }, "+"));
 		})),
 		h("button", { class: "main big", disabled: draft.sending, onclick: () => send(tableId) },
-			draft.sending ? "Sending… please wait" : `Send ${items} · ${money(total)}`));
+			draft.sending ? tr("Sending… please wait") : tr("Send {0} · {1}", items, money(total))));
 }
 
 function billView(table) {
-	const words = { cooking: "Cooking", ready: "Ready", served: "Served" };
+	const words = { cooking: tr("Cooking"), ready: tr("Ready"), served: tr("Served") };
 	return [
 		h("div", { class: "lines" }, table.bill.lines.map((l) => h("div", { class: "row" },
-			h("div", { class: "grow" }, `${l.qty} × ${l.name}`, l.note && h("em", {}, ` ${l.note}`),
-				h("small", { class: l.status }, words[l.status] + (l.served_by ? ` by ${l.served_by}` : ""))),
+			h("div", { class: "grow" }, `${l.qty} × ${l.name}`, l.note && h("em", {}, ` ${noteText(l.note)}`),
+				h("small", { class: l.status }, l.status === "served" && l.served_by
+					? tr("Served by {0}", l.served_by) : words[l.status])),
 			h("span", {}, money(l.qty * l.price)),
-			l.status === "cooking" && h("button", { class: "quiet",
-				onclick: () => cancelDialog(l, myName()) }, "Cancel")))),
+			l.status === "cooking" && h("button", { onclick: () => changeDialog(l) }, tr("Change"))))),
 		discountRows(table.bill),
-		h("div", { class: "total" }, h("span", {}, "Total"), h("b", {}, money(table.bill.total))),
+		h("div", { class: "total" }, h("span", {}, tr("Total")), h("b", {}, money(table.bill.total))),
 		h("div", { class: "choices" },
 			h("button", { class: "main big", disabled: table.bill.asked,
 				onclick: () => change(`bill/${table.bill.id}/ask`) },
-				table.bill.asked ? "The counter knows" : "Wants to pay"),
+				table.bill.asked ? tr("The counter knows") : tr("Wants to pay")),
 			h("button", { class: "big", onclick: () => moveDialog(table, myName(), (id) => {
 				tableId = id;
 				draw();
-			}) }, "Move table")),
+			}) }, tr("Move table"))),
 	];
 }
 
@@ -193,10 +216,10 @@ function draw() {
 	if (table && !table.bill) showBill = false;
 	const scrolled = $("draftlines") ? $("draftlines").scrollTop : 0;
 	const parts = !table ? tablesView() : [
-		h("header", {}, h("button", { onclick: () => { tableId = null; draw(); } }, "‹ Tables"),
-			h("h1", {}, `Table ${table.name}`),
+		h("header", {}, h("button", { onclick: () => { tableId = null; draw(); } }, tr("‹ Tables")),
+			h("h1", {}, tr("Table {0}", table.name)),
 			table.bill ? h("button", { onclick: () => { showBill = !showBill; draw(); } },
-				showBill ? "Add food" : `Bill ${money(table.bill.total)}`) : h("span", {})),
+				showBill ? tr("Add food") : tr("Bill {0}", money(table.bill.total))) : h("span", {})),
 		showBill ? billView(table) : menuView(),
 	];
 	$("app").replaceChildren(...[readyBar(), ...parts].flat(3).filter(Boolean));

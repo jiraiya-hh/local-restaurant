@@ -21,7 +21,7 @@ fn rows(
 }
 
 const LINES: &str = "SELECT l.id, l.name, l.price, l.qty, l.note, l.status,
-	t.id, t.waiter, t.sent_at, b.id, d.name, l.served_by
+	t.id, t.waiter, t.sent_at, b.id, d.name, l.served_by, l.news
 	FROM order_line l JOIN ticket t ON t.id = l.ticket_id
 	JOIN bill b ON b.id = t.bill_id JOIN dining_table d ON d.id = b.table_id ";
 
@@ -33,6 +33,7 @@ fn line(r: &Row) -> rusqlite::Result<Value> {
 		"ticket": r.get::<_, i64>(6)?, "waiter": r.get::<_, String>(7)?,
 		"sent_at": r.get::<_, i64>(8)?, "bill": r.get::<_, i64>(9)?,
 		"table": r.get::<_, String>(10)?, "served_by": r.get::<_, String>(11)?,
+		"news": r.get::<_, String>(12)?,
 	}))
 }
 
@@ -58,9 +59,16 @@ pub fn state(conn: &Connection, role: Role) -> Result<Value> {
 		[],
 		line,
 	)?;
+	// Cancelled while cooking, and not yet seen by the cook.
+	let stopped = rows(
+		conn,
+		&format!("{LINES} WHERE l.news = 'cancelled' AND t.sent_at > unixepoch() - 14400 ORDER BY l.id"),
+		[],
+		line,
+	)?;
 	let now: i64 = conn.query_row("SELECT unixepoch()", [], |r| r.get(0))?;
 	let mut all = json!({
-		"role": role.name(), "version": crate::update::VERSION, "now": now, "menu": menu, "waiting": waiting,
+		"role": role.name(), "version": crate::update::VERSION, "now": now, "menu": menu, "waiting": waiting, "stopped": stopped,
 		"shop": db::setting(conn, "shop")?, "currency": db::setting(conn, "currency")?,
 		"late_after": db::late_after(conn)?,
 	});

@@ -30,10 +30,17 @@ Dishes that are not in the file stay on the menu.
 - **Waiter:** tap the table, tap the dishes, Send. Ready food appears on top; any free waiter taps **I take it**,
   and it leaves the other phones. The table shows who took the order.
 - **Kitchen:** oldest order first. Tap a dish when it is ready; tap again to take it back.
+- **Changes:** a sent dish can be changed or cancelled until it is ready. The kitchen hears a
+  low tone and sees "Changed", or the crossed-out dish until the cook taps it.
 - **Waiting:** every table shows how long its guests wait for food. After 25 minutes (change
   it in Set-up) the counter rings and shows the table in red.
 - **Counter:** tap a table, Pay. A receipt is optional. **Discount** takes off a
   percentage or an amount, and is logged. Cancelling, prices and reopening are logged in Today.
+
+- **Reports:** a month or a year at a time: takings, busiest hours, best-selling dishes, and
+  all bills as a spreadsheet.
+- **Language:** each device switches between English and Burmese (မြန်မာ) by itself. The words
+  are in `web/words.js`.
 
 ## Good to know
 
@@ -60,6 +67,7 @@ for updates on its own.
     cargo build --release
 
     cargo test                              # orders, bills and payment
+    node tests/words.mjs                    # every text has its Burmese
     tests/update.sh                         # an old version updates itself to a new one
     cargo build && node tests/evening.mjs   # a whole evening in a real browser (needs Chromium)
 

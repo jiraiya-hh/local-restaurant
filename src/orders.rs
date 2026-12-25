@@ -194,7 +194,7 @@ pub fn set_status(conn: &mut Connection, id: i64, to: &str, who: &str) -> Result
 		));
 	}
 	tx.execute(
-		"UPDATE order_line SET status = ?, served_by = ? WHERE id = ?",
+		"UPDATE order_line SET status = ?, served_by = ?, news = '' WHERE id = ?",
 		params![to, if to == "served" { who } else { "" }, id],
 	)?;
 	tx.commit()?;
@@ -225,12 +225,18 @@ pub fn cancel(
 	if !(1..=line.qty).contains(&qty) {
 		return refuse(format!("There are only {} on the bill now.", line.qty));
 	}
+	// Only a cook who is still at it has to be told.
+	let news = if line.status == "cooking" {
+		"cancelled"
+	} else {
+		""
+	};
 	if qty < line.qty {
 		tx.execute(
-			"INSERT INTO order_line (ticket_id, item_id, name, price, qty, note, status)
-			 SELECT ticket_id, item_id, name, price, ?, note, 'cancelled'
+			"INSERT INTO order_line (ticket_id, item_id, name, price, qty, note, status, news)
+			 SELECT ticket_id, item_id, name, price, ?, note, 'cancelled', ?
 			 FROM order_line WHERE id = ?",
-			params![qty, id],
+			params![qty, news, id],
 		)?;
 		tx.execute(
 			"UPDATE order_line SET qty = qty - ? WHERE id = ?",
@@ -238,8 +244,8 @@ pub fn cancel(
 		)?;
 	} else {
 		tx.execute(
-			"UPDATE order_line SET status = 'cancelled' WHERE id = ?",
-			[id],
+			"UPDATE order_line SET status = 'cancelled', news = ? WHERE id = ?",
+			params![news, id],
 		)?;
 	}
 	let why = match reason.trim() {
@@ -250,6 +256,60 @@ pub fn cancel(
 	db::log(&tx, who, &what)?;
 	close_if_empty(&tx, line.bill_id)?;
 	tx.commit()?;
+	Ok(())
+}
+
+/// Changes the number or the note of a dish that is still cooking. The price stays the
+/// one it was ordered at. A smaller number is logged, because it lowers the bill.
+pub fn change_line(conn: &mut Connection, id: i64, qty: i64, note: &str, who: &str) -> Result<()> {
+	let tx = begin(conn)?;
+	let line = find_line(&tx, id)?;
+	if line.status != "cooking" {
+		return refuse(format!(
+			"{} for table {} is already {}.",
+			line.name, line.table, line.status
+		));
+	}
+	if !line.bill_open {
+		return refuse("This bill is already paid.");
+	}
+	if !(1..=99).contains(&qty) {
+		return refuse("Please check the quantity.");
+	}
+	let available: bool = tx.query_row(
+		"SELECT m.available AND m.active FROM order_line l JOIN menu_item m ON m.id = l.item_id
+		 WHERE l.id = ?",
+		[id],
+		|r| r.get(0),
+	)?;
+	if qty > line.qty && !available {
+		return refuse(format!(
+			"{} is sold out. There can be no more of it.",
+			line.name
+		));
+	}
+	let changed = tx.execute(
+		"UPDATE order_line SET qty = ?1, note = ?2, news = 'changed'
+		 WHERE id = ?3 AND (qty <> ?1 OR note <> ?2)",
+		params![qty, note.trim(), id],
+	)?;
+	if changed > 0 && qty < line.qty {
+		let what = format!(
+			"Changed {}, table {}: {} to {qty}",
+			line.name, line.table, line.qty
+		);
+		db::log(&tx, who, &what)?;
+	}
+	tx.commit()?;
+	Ok(())
+}
+
+/// The cook has seen that a dish was cancelled.
+pub fn seen(conn: &Connection, id: i64) -> Result<()> {
+	conn.execute(
+		"UPDATE order_line SET news = '' WHERE id = ? AND status = 'cancelled'",
+		[id],
+	)?;
 	Ok(())
 }
 

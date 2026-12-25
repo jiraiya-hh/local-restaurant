@@ -85,6 +85,19 @@ await w2.click("I take it");
   ok("waiter cannot mark sold out",await post(w,"dish/1/available",{available:false})===403);
   ok("kitchen cannot order",await post(k,"order",{table_id:1,waiter:"x",request_key:"x",lines:[{item_id:1,qty:1}]})===403);
   ok("kitchen gets no bills",await k.ev(`fetch("/api/state").then(r=>r.json()).then(s=>s.tables===undefined)`));
+  // the guests of table 6 change their minds after sending
+  await w2.click("6",".table");await w2.click("ရှမ်းခေါက်ဆွဲ");await w2.click("မုန့်ဟင်းခါး");await w2.click("Send 2");await w2.has("Aye");
+  await w2.click("6",".table");await w2.click("Bill 5,500");await w2.click("Change");await w2.shot("29-change");
+  await w2.click("+");await w2.click("Extra spicy");await w2.click("Save the change");
+  ok("kitchen sees the change",await k.has("Changed")&&await k.has("Extra spicy")&&await k.has("2 ×"));
+  ok("bill follows",await w2.has("8,500 Ks"));
+  await w2.ev(`[...document.querySelectorAll(".lines .row")].at(-1).querySelector("button").click()`);await w2.click("Cancel the dish");await w2.click("Changed mind");
+  ok("kitchen sees the cancelled dish",await k.has("Cancelled - tap when seen"));await k.shot("30-news");
+  ok("kitchen counts only what to cook",!(await k.ev(`document.querySelector(".together").innerText`)).includes("မုန့်ဟင်းခါး"));
+  await k.click("Cancelled",".cook");ok("gone when seen",await until(async()=>!(await k.text()).includes("Cancelled")));
+  await c.click("6",".table");await c.click("Cancel");await c.click("+");await c.click("Wrong order");await until(async()=>!(await c.text()).includes("6,000 Ks"));
+  await k.click("Cancelled",".cook");await until(async()=>!(await k.text()).includes("Table 6"));
+  await w2.click("‹ Tables").catch(()=>{});
   // bill
   await w.click("5",".table");await w.click("Bill 9,000");ok("bill view",await w.has("Total"));await w.shot("4-bill");
   await w.click("Wants to pay");ok("counter sees wants to pay",await c.has("Wants to pay"));
@@ -148,6 +161,40 @@ await w2.click("I take it");
   await w.go(lan+"/kitchen");ok("waiter phone cannot stay on the kitchen page",await until(async()=>(await w.ev("location.pathname"))==="/"));
   await c.click("New code");ok("old waiter code no longer works",await until(async()=>(await w.ev(`fetch("/api/state").then(r=>r.status)`))===403));
   ok("kitchen still joined",await k.ev(`fetch("/api/state").then(r=>r.status)`)===200);
+  // reports: last month gets 28 days of bills straight into the database
+  const seeded=Number(execFileSync("python3",["-c",`
+import sqlite3,sys,datetime as d,random
+random.seed(4);c=sqlite3.connect(sys.argv[1],timeout=5)
+first=(d.date.today().replace(day=1)-d.timedelta(days=1)).replace(day=1);sum_=0;n=0
+for day in range(28):
+    for i in range(random.randint(3,14)+(9 if (first+d.timedelta(days=day)).weekday()>4 else 0)):
+        at=int(d.datetime.combine(first+d.timedelta(days=day),d.time(random.choice([8,11,12,12,13,17,18,18,18,19,19,20]),random.randint(0,59))).timestamp());n+=1
+        item,name,price=random.choice([(1,"မုန့်ဟင်းခါး",2500),(1,"မုန့်ဟင်းခါး",2500),(3,"ထမင်းကြော်",3500),(4,"Chicken curry with rice",5000),(7,"လက်ဖက်ရည်",1000)]);q=random.randint(1,4);sum_+=q*price
+        b=c.execute("insert into bill(table_id,status,opened_at,closed_at,total,method) values(1,'paid',?,?,?,?)",(at,at+2400,q*price,random.choice(["cash","cash","phone"]))).lastrowid
+        t=c.execute("insert into ticket(bill_id,waiter,request_key,sent_at) values(?,'Aye',?,?)",(b,"seed%d"%n,at)).lastrowid
+        c.execute("insert into order_line(ticket_id,item_id,name,price,qty,status) values(?,?,?,?,?,'served')",(t,item,name,price,q))
+c.commit();print(sum_)`,data+"/table-order.db"]).toString());
+  await c.click("Reports",".chip");ok("this month",await c.has("8,000 Ks"));
+  await c.click("‹");ok("last month's total",await c.has(seeded.toLocaleString("en-US")+" Ks"),(await c.text()).slice(0,300));
+  await c.ev(`document.querySelectorAll(".column")[9].focus()`);ok("a bar tells its amount",await c.has("bills"));await c.shot("13-reports");
+  ok("this month is compared with it",await (async()=>{await c.click("›");return c.has(seeded.toLocaleString("en-US")+" Ks")})());
+  await c.click("Year",".chip");ok("year adds up",await c.has("Takings per month"));await c.shot("14-year");
+  ok("waiter sees no reports",await w2.ev(`fetch("/api/report?period=2026").then(r=>r.status)`)===403);
+  // Burmese on every device
+  await c.go(`http://localhost:${port}/counter`);await c.click("မြန်မာ");ok("counter in Burmese",await c.has("စားပွဲများ"));
+  await c.click("2",".table");await c.has("စုစုပေါင်း");await c.shot("20-my-counter");
+  await c.click("မီနူး",".chip");await sleep(200);await c.shot("21-my-menu");await c.click("ယနေ့",".chip");await c.has("ရောင်းရသောဟင်း");await c.shot("22-my-today");
+  await c.click("အစီရင်ခံစာ",".chip");await c.click("‹");await c.has("အရောင်းရဆုံး");await sleep(200);await c.shot("28-my-reports");await c.click("ပြင်ဆင်ရန်",".chip");await c.has("ဗားရှင်း");await c.shot("23-my-setup");
+  await k.click("မြန်မာ");ok("kitchen in Burmese",await k.has("မီးဖိုချောင်"));
+  const code2=(await(await fetch(`http://localhost:${port}/api/shop`)).json()).joins[0].code;
+  await w2.go(lan+"/#"+code2);await w2.click("မြန်မာ");await w2.has("စတင်ရန်");await w2.shot("24-my-join");await w2.click("စတင်ရန်");
+  ok("waiter in Burmese",await w2.has("လွတ်"));await w2.click("4",".table");await w2.click("မုန့်ဟင်းခါး");
+  await w2.click("မှတ်ချက်");await w2.click("ငရုတ်သီးမပါ");await w2.click("မှတ်ချက် သိမ်းရန်");await w2.shot("25-my-order");await w2.click("ပို့ရန်");
+  ok("a Burmese note reaches the kitchen",await k.has("စားပွဲ 4")&&await k.has("ငရုတ်သီးမပါ"));await k.shot("26-my-kitchen");
+  const saved=(await(await fetch(`http://localhost:${port}/api/state`)).json()).tables[3].bill.lines[0].note;
+  ok("the note is saved once for all languages",saved==="No chilli",saved);
+  await w2.click("4",".table");await w2.click("ကျသင့်ငွေ");await w2.has("ငွေရှင်းမည်");await w2.shot("27-my-bill");
+  ok("a refusal comes in Burmese",(await w2.ev(`api("bill/999/move",{table_id:1,who:"Su"}).catch(e=>e.message)`))==="ဤဘောက်ချာ ပိတ်ပြီး");
   // edges: access
   const st=async(u,o)=>(await fetch(u,o)).status, J={method:"POST",headers:{"Content-Type":"application/json"}};
   ok("stranger cannot read",await st(lan+"/api/state")===403);

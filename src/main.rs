@@ -6,6 +6,7 @@ mod discount;
 mod error;
 mod menu;
 mod orders;
+mod report;
 mod sheet;
 mod update;
 mod view;

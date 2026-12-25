@@ -8,20 +8,21 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="index">
-<div id="offline" hidden>No connection to the counter. Trying again…</div>
+<div id="offline" data-tr="No connection to the counter. Trying again…" hidden>No connection to the counter. Trying again…</div>
 <main class="join">
 <h1 id="shop">Local Restaurant</h1>
 <form id="form">
-<label id="codebox" hidden>Code from the counter screen<input id="code" inputmode="numeric" autocomplete="off" maxlength="6"></label>
-<label id="namebox">Your name (waiters)<input id="name" autocomplete="off" maxlength="30"></label>
-<button class="big main wide" id="start" hidden>Start</button>
+<label id="codebox" hidden><span data-tr="Code from the counter screen">Code from the counter screen</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="6"></label>
+<label id="namebox"><span data-tr="Your name (waiters)">Your name (waiters)</span><input id="name" autocomplete="off" maxlength="30"></label>
+<button class="big main wide" id="start" hidden data-tr="Start">Start</button>
 <div class="choices" id="choices" hidden>
-<button class="big main" value="/counter">Counter</button>
-<button class="big" value="/waiter">Waiter</button>
-<button class="big" value="/kitchen">Kitchen</button>
+<button class="big main" value="/counter" data-tr="Counter">Counter</button>
+<button class="big" value="/waiter" data-tr="Waiter">Waiter</button>
+<button class="big" value="/kitchen" data-tr="Kitchen">Kitchen</button>
 </div>
 </form>
 </main>
+<script src="/words.js"></script>
 <script src="/common.js"></script>
 <script>
 // The code decides which screen this device gets. Scanning a picture fills it in.
@@ -54,10 +55,11 @@ $("form").onsubmit = async (e) => {
 	}
 	const page = e.submitter && e.submitter.value || "/" + role;
 	const name = $("name").value.trim();
-	if (page === "/waiter" && !name) { show(); toast("Please write your name."); return; }
+	if (page === "/waiter" && !name) { show(); toast(tr("Please write your name.")); return; }
 	if (name) localStorage.setItem("name", name);
 	location.replace(page);
 };
+document.querySelector("main").prepend(languageButton());
 begin();
 </script>
 </body>

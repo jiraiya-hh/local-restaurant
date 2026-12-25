@@ -33,11 +33,11 @@ async function api(path, body, seconds = 8) {
 	try {
 		answer = await fetch("/api/" + path, options);
 	} catch {
-		throw new Error("No connection to the counter. Please try again.");
+		throw new Error(tr("No connection to the counter. Please try again."));
 	}
-	const data = await answer.json().catch(() => ({ error: "The counter gave a strange answer." }));
+	const data = await answer.json().catch(() => ({ error: tr("The counter gave a strange answer.") }));
 	if (!answer.ok) {
-		const err = new Error(data.error);
+		const err = new Error(said(data.error));
 		err.refused = answer.status < 500;
 		err.status = answer.status;
 		throw err;
@@ -55,6 +55,10 @@ async function change(path, body = {}) {
 		return false;
 	}
 }
+
+/** Switches this device between Burmese and English. */
+const languageButton = () => h("button", { class: "quiet", type: "button", onclick: changeLanguage },
+	burmese ? "English" : "မြန်မာ");
 
 let toastTimer;
 function toast(text) {
@@ -74,7 +78,7 @@ function dialog(title, build) {
 	const close = () => box.close();
 	box.onclose = () => { if ($("toast")) document.body.append($("toast")); box.remove(); };
 	box.append(h("h2", {}, title), ...build(close),
-		h("button", { class: "quiet", onclick: close }, "Close"));
+		h("button", { class: "quiet", onclick: close }, tr("Close")));
 	document.body.append(box);
 	box.showModal();
 }
@@ -154,11 +158,15 @@ let audio;
 /** Browsers allow sound only after a touch, so the first touch turns it on. */
 function unlockSound() {
 	audio = audio || new AudioContext();
-	audio.resume().then(() => { if ($("soundoff")) $("soundoff").remove(); });
+	audio.resume().then(() => { if (!$("soundoff")) return;
+		$("soundoff").remove();
+		// Heard once, so that everyone knows what it was about.
+		ring([660, 880]);
+	});
 }
 document.addEventListener("pointerdown", unlockSound);
 function soundReminder() {
-	document.body.prepend(h("button", { id: "soundoff" }, "Tap here to turn on the sound"));
+	document.body.prepend(h("button", { id: "soundoff" }, tr("Tap here to turn on the alert bell")));
 }
 function ring(notes) {
 	if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
@@ -200,23 +208,24 @@ function waitOf(bill) {
 /** The small line on a table: a long wait comes before everything else. */
 function tableNews(bill) {
 	const wait = waitOf(bill);
-	if (wait !== null && wait >= state.late_after) return h("small", { class: "latewait" }, `Waits ${wait} min`);
-	if (bill.asked) return h("small", {}, "Wants to pay");
-	return h("small", {}, wait === null ? "All served" : `Waits ${wait} min`);
+	if (wait !== null && wait >= state.late_after) return h("small", { class: "latewait" }, tr("Waits {0} min", wait));
+	if (bill.asked) return h("small", {}, tr("Wants to pay"));
+	return h("small", {}, wait === null ? tr("All served") : tr("Waits {0} min", wait));
 }
 
 /** Subtotal and discount, shown only when there is a discount. */
 function discountRows(bill) {
 	if (!bill.discount) return null;
-	const name = bill.percent ? `Discount ${bill.percent}%` : "Discount";
-	return [h("div", { class: "sumrow" }, h("span", {}, "Subtotal"), h("span", {}, money(bill.subtotal))),
+	const name = bill.percent ? tr("Discount {0}%", bill.percent) : tr("Discount");
+	return [h("div", { class: "sumrow" }, h("span", {}, tr("Subtotal")), h("span", {}, money(bill.subtotal))),
 		h("div", { class: "sumrow" }, h("span", {}, name), h("span", {}, `−${money(bill.discount)}`))];
 }
 
+const REASONS = ["Changed mind", "Wrong order", "Too slow", "Sold out"];
 /** Asks how many to cancel and why. */
 function cancelDialog(line, who) {
 	let qty = line.qty;
-	dialog(`Cancel ${line.name}`, (close) => {
+	dialog(tr("Cancel {0}", line.name), (close) => {
 		const number = h("b", {}, String(qty));
 		const step = (by) => () => {
 			qty = Math.min(line.qty, Math.max(1, qty + by));
@@ -228,17 +237,17 @@ function cancelDialog(line, who) {
 		return [
 			line.qty > 1 && h("div", { class: "stepper" }, h("button", { onclick: step(-1) }, "−"),
 				number, h("button", { onclick: step(1) }, "+")),
-			h("p", {}, "Why?"),
-			h("div", { class: "choices" }, ["Changed mind", "Wrong order", "Too slow", "Sold out"]
-				.map((why) => h("button", { class: "danger", onclick: send(why) }, why))),
+			h("p", {}, tr("Why?")),
+			h("div", { class: "choices" }, REASONS
+				.map((why) => h("button", { class: "danger", onclick: send(why) }, stock(why)))),
 		].filter(Boolean);
 	});
 }
 
 /** Lets the person choose the table a bill moves to. */
 function moveDialog(table, who, done) {
-	dialog(`Move table ${table.name} to`, (close) => [
-		h("p", { class: "soft" }, "Choosing a table in use joins the two bills."),
+	dialog(tr("Move table {0} to", table.name), (close) => [
+		h("p", { class: "soft" }, tr("Choosing a table in use joins the two bills.")),
 		h("div", { class: "tables" }, state.tables.filter((t) => t.id !== table.id).map((t) =>
 			h("button", { class: "table" + (t.bill ? " open" : ""), onclick: async () => {
 				if (!await change(`bill/${table.bill.id}/move`, { table_id: t.id, who })) return;

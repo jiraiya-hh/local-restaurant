@@ -261,3 +261,55 @@ fn a_discount_moves_along_but_stops_two_bills_from_joining() {
 	assert_eq!(total(&c, 3).unwrap(), 1000);
 	assert_eq!(total(&c, 2).unwrap(), 2250);
 }
+
+fn news(c: &Connection) -> Vec<(i64, String, String)> {
+	let mut query = c
+		.prepare("SELECT qty, status, news FROM order_line ORDER BY id")
+		.unwrap();
+	let rows = query
+		.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+		.unwrap();
+	rows.map(|r| r.unwrap()).collect()
+}
+
+#[test]
+fn a_sent_dish_can_be_changed_until_it_is_ready() {
+	let mut c = room();
+	order(&mut c, 1, "a", &[(1, 3)]).unwrap();
+	dish(&mut c, Some(1), "Fried rice", 3000, true);
+	change_line(&mut c, 1, 2, "No chilli", "Aye").unwrap();
+	assert_eq!(total(&c, 1).unwrap(), 5000, "the old price stays");
+	assert_eq!(news(&c), [(2, "cooking".into(), "changed".into())]);
+	assert_eq!(
+		count(
+			&c,
+			"SELECT count(*) FROM log WHERE what LIKE 'Changed%3 to 2'"
+		),
+		1
+	);
+	set_available(&c, 1, false).unwrap();
+	assert!(refused(change_line(&mut c, 1, 4, "", "Aye")), "sold out");
+	assert!(refused(change_line(&mut c, 1, 0, "", "Aye")));
+	set_status(&mut c, 1, "ready", "").unwrap();
+	assert!(refused(change_line(&mut c, 1, 1, "", "Aye")));
+	assert_eq!(news(&c), [(2, "ready".into(), "".into())]);
+}
+
+#[test]
+fn the_kitchen_hears_of_a_cancelled_dish_until_it_has_seen_it() {
+	let mut c = room();
+	order(&mut c, 1, "a", &[(1, 3)]).unwrap();
+	cancel(&mut c, 1, 1, "Aye", "", false).unwrap();
+	let stopped = |c: &Connection| {
+		let state = crate::view::state(c, db::Role::Kitchen).unwrap();
+		state["stopped"].as_array().unwrap().len()
+	};
+	assert_eq!(stopped(&c), 1);
+	seen(&c, 3).unwrap();
+	assert_eq!(stopped(&c), 1, "another dish");
+	seen(&c, 2).unwrap();
+	assert_eq!(stopped(&c), 0);
+	set_status(&mut c, 1, "ready", "").unwrap();
+	cancel(&mut c, 1, 2, "Counter", "", true).unwrap();
+	assert_eq!(stopped(&c), 0, "it was no longer cooking");
+}
