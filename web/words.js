@@ -14,11 +14,11 @@ const STOCK = {
 	"Wrong order": "အော်ဒါမှား",
 	"Too slow": "စောင့်ရကြာ",
 	"Sold out": "ကုန်ပြီ",
-	"cooking": "ချက်နေဆဲ",
-	"ready": "ရပြီ",
-	"served": "ချပေးပြီး",
-	"cancelled": "ပယ်ဖျက်ပြီး",
-	"Counter": "ကောင်တာ",
+	cooking: "ချက်နေဆဲ",
+	ready: "ရပြီ",
+	served: "ချပေးပြီး",
+	cancelled: "ပယ်ဖျက်ပြီး",
+	Counter: "ကောင်တာ",
 	"someone else": "အခြားသူ",
 };
 
@@ -34,23 +34,23 @@ const SCREEN = {
 	"Please come to the counter": "ကောင်တာသို့ လာပေးပါ",
 	"Help needed at table {0}": "စားပွဲ {0} တွင် အကူအညီလို",
 	"{0} needs help": "{0} အကူအညီလို",
-	"Coming": "လာပြီ",
+	Coming: "လာပြီ",
 	"{0} is coming": "{0} လာနေပြီ",
 	"All right": "ကောင်းပြီ",
-	"Stop": "ရပ်ရန်",
+	Stop: "ရပ်ရန်",
 	// Everywhere
-	"Tables": "စားပွဲများ",
+	Tables: "စားပွဲများ",
 	"Table {0}": "စားပွဲ {0}",
-	"Free": "လွတ်",
+	Free: "လွတ်",
 	"Sold out": "ကုန်ပြီ",
-	"Total": "စုစုပေါင်း",
-	"Subtotal": "ဟင်းဖိုး",
-	"Discount": "လျှော့ငွေ",
+	Total: "စုစုပေါင်း",
+	Subtotal: "ဟင်းဖိုး",
+	Discount: "လျှော့ငွေ",
 	"Discount {0}%": "လျှော့ငွေ {0}%",
-	"Cancel": "ပယ်ဖျက်",
+	Cancel: "ပယ်ဖျက်",
 	"Cancel {0}": "{0} ပယ်ဖျက်ရန်",
 	"Why?": "အကြောင်းရင်း",
-	"Close": "ပိတ်",
+	Close: "ပိတ်",
 	"Order: {0}": "အော်ဒါယူသူ - {0}",
 	"Waits {0} min": "စောင့် {0} မိနစ်",
 	"All served": "အားလုံးချပြီး",
@@ -58,9 +58,9 @@ const SCREEN = {
 	"Move table": "စားပွဲပြောင်း",
 	"Move table {0} to": "စားပွဲ {0} ကို ပြောင်းရန်",
 	"Choosing a table in use joins the two bills.": "လူရှိသောစားပွဲကို ရွေးလျှင် ကျသင့်ငွေ ပေါင်းသွားမည်",
-	"Cooking": "ချက်နေဆဲ",
-	"Ready": "ရပြီ",
-	"Served": "ချပေးပြီး",
+	Cooking: "ချက်နေဆဲ",
+	Ready: "ရပြီ",
+	Served: "ချပေးပြီး",
 	"Tap here to turn on the alert bell": "Alert ဖွင့်ရန်",
 	"No connection to the counter. Trying again…": "ကောင်တာနှင့် ချိတ်မရ။ ထပ်ကြိုးစားနေသည်…",
 	"No connection to the counter. Please try again.": "ကောင်တာနှင့် ချိတ်မရ။ ထပ်ကြိုးစားရန်",
@@ -69,17 +69,17 @@ const SCREEN = {
 	// Joining
 	"Code from the counter screen": "ကောင်တာမျက်နှာပြင်မှ ကုဒ်",
 	"Your name (waiters)": "နာမည် (စားပွဲထိုး)",
-	"Start": "စတင်ရန်",
-	"Counter": "ကောင်တာ",
-	"Waiter": "စားပွဲထိုး",
-	"Kitchen": "မီးဖိုချောင်",
+	Start: "စတင်ရန်",
+	Counter: "ကောင်တာ",
+	Waiter: "စားပွဲထိုး",
+	Kitchen: "မီးဖိုချောင်",
 	"Please write your name.": "နာမည် ရေးရန်",
 
 	// Waiter
 	"‹ Tables": "‹ စားပွဲများ",
 	"Add food": "ဟင်းထပ်မှာ",
 	"Bill {0}": "ကျသင့်ငွေ {0}",
-	"Note": "မှတ်ချက်",
+	Note: "မှတ်ချက်",
 	"Something else": "အခြားမှတ်ချက်",
 	"This note is for one plate.": "ဤမှတ်ချက်သည် တစ်ပွဲအတွက်သာ",
 	"Save note": "မှတ်ချက် သိမ်းရန်",
@@ -103,26 +103,28 @@ const SCREEN = {
 	"The kitchen sees the change.": "ပြင်ဆင်ချက် မီးဖိုချောင်သို့ ရောက်ပြီး",
 
 	// Kitchen
-	"Changed": "ပြင်ထားသည်",
+	Changed: "ပြင်ထားသည်",
 	"Cancelled - tap when seen": "ပယ်ဖျက်ပြီး - မြင်လျှင် နှိပ်",
 	"{0} min · {1}": "{0} မိနစ် · {1}",
 	"All ready": "အားလုံးရပြီ",
 	"Sold out…": "ကုန်ပြီ…",
 	"Sold out today": "ယနေ့ ကုန်သောဟင်း",
-	"Tap a dish to mark it as sold out, or as available again.": "ဟင်းကိုနှိပ်လျှင် ကုန်ပြီ ဖြစ်မည်။ ထပ်နှိပ်လျှင် ပြန်ရမည်",
+	"Tap a dish to mark it as sold out, or as available again.":
+		"ဟင်းကိုနှိပ်လျှင် ကုန်ပြီ ဖြစ်မည်။ ထပ်နှိပ်လျှင် ပြန်ရမည်",
 	"Nothing to cook": "ချက်ရန် မရှိသေး",
 	"Waiting for the waiter (tap to take back)": "လာယူရန် စောင့်နေသည် (မှားလျှင် ပြန်နှိပ်)",
 
 	// Counter: tables and payment
-	"Menu": "မီနူး",
-	"Today": "ယနေ့",
+	Menu: "မီနူး",
+	Today: "ယနေ့",
 	"Set-up": "ပြင်ဆင်ရန်",
 	"Take an order": "အော်ဒါယူရန်",
-	"Welcome! First add your tables in Set-up and your dishes in Menu.": "ကြိုဆိုပါသည်။ ပထမဦးစွာ ပြင်ဆင်ရန်တွင် စားပွဲများ၊ မီနူးတွင် ဟင်းများ ထည့်ရန်",
+	"Welcome! First add your tables in Set-up and your dishes in Menu.":
+		"ကြိုဆိုပါသည်။ ပထမဦးစွာ ပြင်ဆင်ရန်တွင် စားပွဲများ၊ မီနူးတွင် ဟင်းများ ထည့်ရန်",
 	"Choose a table to see its bill": "ကျသင့်ငွေကြည့်ရန် စားပွဲရွေး",
 	"Still cooking: {0}": "ချက်နေဆဲ - {0}",
 	"Served: {0}": "ချပေးသူ - {0}",
-	"Pay": "ငွေရှင်း",
+	Pay: "ငွေရှင်း",
 	"Print bill": "ဘောက်ချာထုတ်",
 	"Cash received (optional)": "လက်ခံရငွေ (မရေးလည်းရ)",
 	"Still {0} to pay": "{0} လိုသေး",
@@ -139,7 +141,7 @@ const SCREEN = {
 	"The dishes cost {0}.": "ဟင်းဖိုး {0}",
 	"Amount, or 12%": "ငွေပမာဏ သို့မဟုတ် 12%",
 	"Please write an amount, or a number with %.": "ငွေပမာဏ သို့မဟုတ် % ဖြင့် ရေးရန်",
-	"Give": "လျှော့ပေး",
+	Give: "လျှော့ပေး",
 	"Remove the discount": "လျှော့ငွေ ဖယ်ရှား",
 
 	// Receipt
@@ -149,22 +151,23 @@ const SCREEN = {
 
 	// Counter: menu
 	"Add a dish": "ဟင်းအသစ်ထည့်",
-	"Dish": "ဟင်းအမည်",
+	Dish: "ဟင်းအမည်",
 	"Group, e.g. Noodles": "အမျိုးအစား (ဥပမာ ခေါက်ဆွဲ)",
-	"Price": "ဈေးနှုန်း",
+	Price: "ဈေးနှုန်း",
 	"Please write the price in numbers.": "ဈေးနှုန်းကို ဂဏန်းဖြင့် ရေးရန်",
 	"Goes to the kitchen": "မီးဖိုချောင်သို့ ပို့",
 	"Not sent to the kitchen": "မီးဖိုချောင်သို့ မပို့",
-	"Save": "သိမ်း",
-	"Add": "ထည့်",
-	"Change": "ပြင်",
+	Save: "သိမ်း",
+	Add: "ထည့်",
+	Change: "ပြင်",
 	"Change dish": "ဟင်းပြင်ရန်",
-	"Available": "ရသည်",
+	Available: "ရသည်",
 	"Remove from the menu": "မီနူးမှ ဖယ်ရှား",
 	"Remove {0} from the menu?": "{0} ကို မီနူးမှ ဖယ်ရှားမလား",
 	"Add from Excel or CSV…": "Excel / CSV မှ ထည့်…",
 	"Save the menu as a spreadsheet": "မီနူးကို ဇယားဖိုင်ဖြင့် သိမ်း",
-	"Columns: Dish, Group, Price, and Kitchen (yes or no).": "ကော်လံများ - Dish, Group, Price, Kitchen (yes / no)",
+	"Columns: Dish, Group, Price, and Kitchen (yes or no).":
+		"ကော်လံများ - Dish, Group, Price, Kitchen (yes / no)",
 	"Menu from the spreadsheet": "ဇယားဖိုင်မှ မီနူး",
 	"{0} new · {1} changed · {2} the same": "အသစ် {0} · ပြောင်း {1} · မပြောင်း {2}",
 	"These rows are left out:": "ဤအတန်းများ မထည့်ပါ -",
@@ -174,23 +177,23 @@ const SCREEN = {
 
 	// Counter: today
 	"One moment…": "ခဏစောင့်…",
-	"Cash": "ငွေသား",
-	"Phone": "ဖုန်း",
+	Cash: "ငွေသား",
+	Phone: "ဖုန်း",
 	"Discounts given": "လျှော့ပေးငွေ",
-	"Bills": "ဘောက်ချာ",
+	Bills: "ဘောက်ချာ",
 	"Paid bills": "ငွေရှင်းပြီးများ",
 	"Dishes sold": "ရောင်းရသောဟင်း",
-	"Changes": "အပြောင်းအလဲများ",
-	"Print": "ထုတ်",
-	"Reopen": "ပြန်ဖွင့်",
+	Changes: "အပြောင်းအလဲများ",
+	Print: "ထုတ်",
+	Reopen: "ပြန်ဖွင့်",
 	"Open the bill of table {0} again?": "စားပွဲ {0} ၏ ဘောက်ချာကို ပြန်ဖွင့်မလား",
 
 	// Counter: reports
-	"Reports": "အစီရင်ခံစာ",
-	"Month": "လ",
-	"Year": "နှစ်",
-	"Earlier": "ရှေ့",
-	"Later": "နောက်",
+	Reports: "အစီရင်ခံစာ",
+	Month: "လ",
+	Year: "နှစ်",
+	Earlier: "ရှေ့",
+	Later: "နောက်",
 	"Month before": "ယခင်လ",
 	"Year before": "ယခင်နှစ်",
 	"Average bill": "ပျမ်းမျှ ဘောက်ချာ",
@@ -205,7 +208,7 @@ const SCREEN = {
 	"Save as a spreadsheet": "ဇယားဖိုင်ဖြင့် သိမ်း",
 
 	// Counter: set-up
-	"Waiters": "စားပွဲထိုးများ",
+	Waiters: "စားပွဲထိုးများ",
 	"Shows tables, orders and ready food.": "စားပွဲ၊ အော်ဒါနှင့် ရပြီးသောဟင်းများ ပြသည်",
 	"Shows only what to cook.": "ချက်ရမည့်ဟင်းများသာ ပြသည်",
 	"This laptop is not on a network yet.": "ကွန်ပျူတာ Wi-Fi မချိတ်ရသေး",
@@ -213,23 +216,24 @@ const SCREEN = {
 	"Make a new code? {0} must join again.": "ကုဒ်အသစ် လုပ်မလား။ {0} ပြန်ဝင်ရမည်",
 	"Table name or number": "စားပွဲအမည် / နံပါတ်",
 	"New name": "အမည်အသစ်",
-	"Rename": "အမည်ပြောင်း",
-	"Remove": "ဖယ်ရှား",
-	"Restaurant": "ဆိုင်",
-	"Name": "ဆိုင်အမည်",
+	Rename: "အမည်ပြောင်း",
+	Remove: "ဖယ်ရှား",
+	Restaurant: "ဆိုင်",
+	Name: "ဆိုင်အမည်",
 	"Money sign": "ငွေကြေးသင်္ကေတ",
 	"Warn when a table waits longer than (minutes)": "စားပွဲစောင့်ချိန် ဤမိနစ်ကျော်လျှင် သတိပေး",
 	"Saved.": "သိမ်းပြီး",
-	"Backup": "မိတ္တူသိမ်း",
+	Backup: "မိတ္တူသိမ်း",
 	"Save a copy on a USB stick at the end of each day.": "နေ့စဉ် ဆိုင်ပိတ်ချိန်တွင် USB ဖြင့် မိတ္တူသိမ်းရန်",
 	"Save a backup": "မိတ္တူ သိမ်းမည်",
-	"Version": "ဗားရှင်း",
+	Version: "ဗားရှင်း",
 	"This is version {0}.": "လက်ရှိ ဗားရှင်း {0}",
 	"Look for an update": "ဗားရှင်းအသစ် ရှာ",
 	"Looking…": "ရှာနေသည်…",
 	"This is the newest version.": "နောက်ဆုံးဗားရှင်း ဖြစ်သည်",
 	"Version {0} is ready.": "ဗားရှင်း {0} ရနိုင်ပြီ",
-	"Update after closing. It takes a minute or two, your data is backed up first, and the program restarts by itself.": "ဆိုင်ပိတ်ပြီးမှ ပြောင်းရန်။ တစ်မိနစ်၊ နှစ်မိနစ် ကြာမည်။ မိတ္တူ အရင်သိမ်းပြီး အလိုအလျောက် ပြန်ပွင့်မည်",
+	"Update after closing. It takes a minute or two, your data is backed up first, and the program restarts by itself.":
+		"ဆိုင်ပိတ်ပြီးမှ ပြောင်းရန်။ တစ်မိနစ်၊ နှစ်မိနစ် ကြာမည်။ မိတ္တူ အရင်သိမ်းပြီး အလိုအလျောက် ပြန်ပွင့်မည်",
 	"Update now": "ယခု ပြောင်းမည်",
 	"Updating… please do not switch off the laptop.": "ပြောင်းနေသည်… ကွန်ပျူတာ မပိတ်ရန်",
 	"Done. Starting the new version…": "ပြီးပြီ။ ဗားရှင်းအသစ် ဖွင့်နေသည်…",
@@ -245,14 +249,16 @@ const MESSAGES = {
 	"Please join with the code from the counter.": "ကောင်တာမှ ကုဒ်ဖြင့် ဝင်ရန်",
 	"This is for the waiters.": "စားပွဲထိုးများအတွက်သာ",
 	"This is for the kitchen.": "မီးဖိုချောင်အတွက်သာ",
-	"That code is not right. Please look at the counter screen.": "ကုဒ်မှားနေသည်။ ကောင်တာမျက်နှာပြင်တွင် ပြန်ကြည့်ရန်",
+	"That code is not right. Please look at the counter screen.":
+		"ကုဒ်မှားနေသည်။ ကောင်တာမျက်နှာပြင်တွင် ပြန်ကြည့်ရန်",
 	"Only the kitchen can do this.": "မီးဖိုချောင်မှသာ လုပ်နိုင်သည်",
 	"Only a waiter can take the food.": "စားပွဲထိုးသာ ယူနိုင်သည်",
 	"Please write your name first.": "နာမည် အရင်ရေးရန်",
 	"Please choose between 1 and 240 minutes.": "1 မှ 240 မိနစ်အတွင်း ရွေးရန်",
 	"There is no such screen.": "ဤမျက်နှာပြင် မရှိ",
 	"This stopped unexpectedly: {0}": "မမျှော်လင့်ဘဲ ရပ်သွားသည် - {0}",
-	"Some tables still have an open bill. Please update when all are paid.": "ငွေမရှင်းရသေးသော စားပွဲရှိသေးသည်။ အားလုံးရှင်းပြီးမှ ပြောင်းရန်",
+	"Some tables still have an open bill. Please update when all are paid.":
+		"ငွေမရှင်းရသေးသော စားပွဲရှိသေးသည်။ အားလုံးရှင်းပြီးမှ ပြောင်းရန်",
 	"The backup could not be made: {0}": "မိတ္တူ သိမ်းမရ - {0}",
 	"The backup before the update could not be made: {0}": "မပြောင်းမီ မိတ္တူ သိမ်းမရ - {0}",
 	"Please check the discount.": "လျှော့ငွေ ပြန်စစ်ရန်",
@@ -269,40 +275,49 @@ const MESSAGES = {
 	"This table no longer exists.": "ဤစားပွဲ မရှိတော့",
 	"Please check the quantity.": "အရေအတွက် ပြန်စစ်ရန်",
 	"A dish in this order is no longer on the menu.": "အော်ဒါထဲမှ ဟင်းတစ်မျိုး မီနူးတွင် မရှိတော့",
-	"{0} is sold out. Nothing was sent; please change the order.": "{0} ကုန်ပြီ။ အော်ဒါ မပို့ရသေး၊ ပြင်ပြီး ပြန်ပို့ရန်",
+	"{0} is sold out. Nothing was sent; please change the order.":
+		"{0} ကုန်ပြီ။ အော်ဒါ မပို့ရသေး၊ ပြင်ပြီး ပြန်ပို့ရန်",
 	"{0} is sold out. There can be no more of it.": "{0} ကုန်ပြီ။ ထပ်တိုး၍ မရ",
 	"This dish is no longer in the order.": "ဤဟင်း အော်ဒါထဲတွင် မရှိတော့",
 	"{0} already took {1} to table {2}.": "စားပွဲ {2} အတွက် {1} ကို {0} ယူသွားပြီ",
 	"{0} for table {1} is already {2}.": "စားပွဲ {1} အတွက် {0} - {2}",
 	"{0} is already cancelled.": "{0} ပယ်ဖျက်ပြီးသား",
 	"This bill is already paid.": "ဤဘောက်ချာ ငွေရှင်းပြီး",
-	"This is already made. Please ask the counter to cancel it.": "ချက်ပြီးသွားပြီ။ ပယ်ဖျက်ရန် ကောင်တာကို ပြောရန်",
+	"This is already made. Please ask the counter to cancel it.":
+		"ချက်ပြီးသွားပြီ။ ပယ်ဖျက်ရန် ကောင်တာကို ပြောရန်",
 	"There are only {0} on the bill now.": "ယခု {0} ခုသာ ရှိသည်",
-	"One of these tables has a discount. The counter must remove it before joining.": "စားပွဲတစ်ခုတွင် လျှော့ငွေရှိသည်။ မပေါင်းမီ ကောင်တာမှ ဖယ်ရှားရမည်",
+	"One of these tables has a discount. The counter must remove it before joining.":
+		"စားပွဲတစ်ခုတွင် လျှော့ငွေရှိသည်။ မပေါင်းမီ ကောင်တာမှ ဖယ်ရှားရမည်",
 	"Please choose cash or phone payment.": "ငွေသား သို့မဟုတ် ဖုန်း ရွေးရန်",
 	"The bill has just changed. The total is now {0}.": "ကျသင့်ငွေ ပြောင်းသွားပြီ။ ယခု စုစုပေါင်း {0}",
 	"This bill is not a paid bill.": "ဤဘောက်ချာ ငွေမရှင်းရသေး",
-	"Table {0} is in use. Move its bill first, then try again.": "စားပွဲ {0} တွင် လူရှိသည်။ ထိုစားပွဲကို အရင်ပြောင်းပြီးမှ ထပ်ကြိုးစားရန်",
+	"Table {0} is in use. Move its bill first, then try again.":
+		"စားပွဲ {0} တွင် လူရှိသည်။ ထိုစားပွဲကို အရင်ပြောင်းပြီးမှ ထပ်ကြိုးစားရန်",
 	"Please choose a month or a year.": "လ သို့မဟုတ် နှစ် ရွေးရန်",
 	"This file is too long to be a menu.": "ဤဖိုင် ရှည်လွန်းသည်၊ မီနူး မဟုတ်နိုင်",
 	"Row {0}: no dish name": "အတန်း {0} - ဟင်းအမည် မပါ",
-	"Row {0}: {1}, price \"{2}\" is not clear": "အတန်း {0} - {1}၊ ဈေးနှုန်း \"{2}\" မရှင်းလင်း",
+	'Row {0}: {1}, price "{2}" is not clear': 'အတန်း {0} - {1}၊ ဈေးနှုန်း "{2}" မရှင်းလင်း',
 	"Row {0}: {1} is in the file twice": "အတန်း {0} - {1} နှစ်ခါပါနေသည်",
 	"There are no dishes in this file.": "ဤဖိုင်တွင် ဟင်းမပါ",
 	"The file could not be made: {0}": "ဖိုင် လုပ်မရ - {0}",
 	"This spreadsheet cannot be read: {0}": "ဤဇယားဖိုင် ဖတ်မရ - {0}",
 	"This spreadsheet is empty.": "ဤဇယားဖိုင် အလွတ်ဖြစ်နေသည်",
-	"The letters in this CSV file cannot be read. Please save it as Excel (.xlsx) instead.": "ဤ CSV ဖိုင်၏ စာလုံးများ ဖတ်မရ။ Excel (.xlsx) ဖြင့် သိမ်းရန်",
+	"The letters in this CSV file cannot be read. Please save it as Excel (.xlsx) instead.":
+		"ဤ CSV ဖိုင်၏ စာလုံးများ ဖတ်မရ။ Excel (.xlsx) ဖြင့် သိမ်းရန်",
 	"This CSV file cannot be read: {0}": "ဤ CSV ဖိုင် ဖတ်မရ - {0}",
 	"Please use the columns Dish, Group and Price.": "ကော်လံ Dish, Group, Price သုံးရန်",
 	"There is no ready-made version for this kind of computer.": "ဤကွန်ပျူတာအတွက် ဗားရှင်း မရှိသေး",
-	"The update could not be reached. Is there internet? ({0})": "ဗားရှင်းအသစ် ရှာမရ။ အင်တာနက် ရှိမရှိ စစ်ရန် ({0})",
+	"The update could not be reached. Is there internet? ({0})":
+		"ဗားရှင်းအသစ် ရှာမရ။ အင်တာနက် ရှိမရှိ စစ်ရန် ({0})",
 	"The update page gave a strange answer.": "ဗားရှင်းစာမျက်နှာမှ အဖြေ မမှန်",
 	"This is already the newest version.": "နောက်ဆုံးဗားရှင်း ဖြစ်ပြီးသား",
 	"Version {0} is not ready yet: {1} is missing.": "ဗားရှင်း {0} အဆင်သင့်မဖြစ်သေး - {1} မရှိ",
-	"The download is damaged. Nothing was changed; please try again.": "ဒေါင်းလုဒ် ပျက်နေသည်။ ဘာမျှ မပြောင်းရသေး၊ ထပ်ကြိုးစားရန်",
-	"The new version could not be put in the program's folder: {0}": "ဗားရှင်းအသစ်ကို ဖိုင်တွဲထဲ ထည့်မရ - {0}",
-	"The new version does not run on this computer. Nothing was changed.": "ဗားရှင်းအသစ် ဤကွန်ပျူတာတွင် မပွင့်။ ဘာမျှ မပြောင်းရသေး",
+	"The download is damaged. Nothing was changed; please try again.":
+		"ဒေါင်းလုဒ် ပျက်နေသည်။ ဘာမျှ မပြောင်းရသေး၊ ထပ်ကြိုးစားရန်",
+	"The new version could not be put in the program's folder: {0}":
+		"ဗားရှင်းအသစ်ကို ဖိုင်တွဲထဲ ထည့်မရ - {0}",
+	"The new version does not run on this computer. Nothing was changed.":
+		"ဗားရှင်းအသစ် ဤကွန်ပျူတာတွင် မပွင့်။ ဘာမျှ မပြောင်းရသေး",
 
 	// The list of changes in Today
 	"Discount removed, table {0}": "လျှော့ငွေ ဖယ်ရှား၊ စားပွဲ {0}",
@@ -322,14 +337,21 @@ document.documentElement.lang = burmese ? "my" : "en";
 const fill = (text, values) => text.replace(/\{(\d)\}/g, (_, n) => values[n]);
 
 /** A text of the screen in the language of this device. */
-const tr = (text, ...values) => fill(burmese && SCREEN[text] || text, values);
+const tr = (text, ...values) => fill((burmese && SCREEN[text]) || text, values);
 
 /** A fixed word saved with an order; anything a person typed stays as it is. */
-const stock = (word) => burmese && Object.hasOwn(STOCK, word) ? STOCK[word] : word;
+const stock = (word) => (burmese && Object.hasOwn(STOCK, word) ? STOCK[word] : word);
 const noteText = (note) => note.split(", ").map(stock).join(", ");
 
-const patterns = Object.entries(MESSAGES).map(([english, words]) => [new RegExp("^"
-	+ english.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "(.+?)") + "$", "s"), words]);
+const patterns = Object.entries(MESSAGES).map(([english, words]) => [
+	new RegExp(
+		"^" +
+			english.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "(.+?)") +
+			"$",
+		"s",
+	),
+	words,
+]);
 
 /** A message from the laptop in the language of this device. */
 function said(text) {

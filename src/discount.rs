@@ -31,12 +31,7 @@ pub fn of(conn: &Connection, bill: i64) -> Result<Discount> {
 	Ok(conn.query_row(
 		"SELECT discount_percent, discount_amount FROM bill WHERE id = ?",
 		[bill],
-		|r| {
-			Ok(Discount {
-				percent: r.get(0)?,
-				amount: r.get(1)?,
-			})
-		},
+		|r| Ok(Discount { percent: r.get(0)?, amount: r.get(1)? }),
 	)?)
 }
 
@@ -71,10 +66,7 @@ pub fn set(conn: &mut Connection, bill: i64, new: Discount) -> Result<()> {
 		params![new.percent, new.amount, bill],
 	)?;
 	let what = match new {
-		Discount {
-			percent: 0,
-			amount: 0,
-		} => format!("Discount removed, table {table}"),
+		Discount { percent: 0, amount: 0 } => format!("Discount removed, table {table}"),
 		Discount { percent: 0, amount } => format!("Discount of {amount}, table {table}"),
 		Discount { percent, .. } => format!("Discount of {percent}%, table {table}"),
 	};

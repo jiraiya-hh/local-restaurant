@@ -37,48 +37,48 @@ struct Options {
 }
 
 /// Where the data is kept when --folder is not given.
-fn usual_folder() -> PathBuf {
-	let beside = std::env::current_exe()
-		.ok()
-		.and_then(|p| Some(p.parent()?.join("data")));
-	if let Some(folder) = beside.filter(|f| f.is_dir()) {
-		return folder;
+fn usual_folder() -> Outcome<PathBuf> {
+	let program = std::env::current_exe()?;
+	if let Some(beside) = program.parent().map(|p| p.join("data")).filter(|f| f.is_dir()) {
+		return Ok(beside);
 	}
 	let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-	let home = PathBuf::from(home.unwrap_or_default());
+	let Some(home) = home.filter(|h| !h.is_empty()).map(PathBuf::from) else {
+		return Err("Your home folder was not found. Please say where to keep the data, \
+			with --folder."
+			.into());
+	};
 	// The name before the first release.
 	let earlier = home.join("table-order-data");
 	if earlier.is_dir() {
-		return earlier;
+		return Ok(earlier);
 	}
-	home.join("local-restaurant-data")
+	Ok(home.join("local-restaurant-data"))
 }
 
+/// Reads the words after the program's name.
 fn options() -> Outcome<Options> {
-	let mut found = Options {
-		folder: usual_folder(),
-		port: 8080,
-		demo: false,
-		browser: true,
-	};
+	let (mut folder, mut port, mut demo, mut browser) = (None, 8080, false, true);
 	let mut args = std::env::args().skip(1);
 	while let Some(arg) = args.next() {
 		match arg.as_str() {
-			"--folder" => found.folder = args.next().ok_or(HELP)?.into(),
-			"--port" => found.port = args.next().ok_or(HELP)?.parse()?,
+			"--folder" => folder = Some(args.next().ok_or(HELP)?.into()),
+			"--port" => port = args.next().ok_or(HELP)?.parse()?,
 			"--version" => {
 				println!("local-restaurant {}", update::VERSION);
 				std::process::exit(0);
 			}
-			"--demo" => found.demo = true,
-			"--no-browser" => found.browser = false,
+			"--demo" => demo = true,
+			"--no-browser" => browser = false,
 			_ => return Err(HELP.into()),
 		}
 	}
-	Ok(found)
+	let folder = folder.map_or_else(usual_folder, Ok)?;
+	Ok(Options { folder, port, demo, browser })
 }
 
-/// This laptop's address on the Wi-Fi. Nothing is sent; the system only picks a route.
+/// This laptop's address on the Wi-Fi, or None without a network. Nothing is sent; the
+/// system only picks a route.
 pub fn wifi_address() -> Option<IpAddr> {
 	let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
 	socket.connect("8.8.8.8:80").ok()?;
@@ -89,16 +89,14 @@ pub fn wifi_address() -> Option<IpAddr> {
 fn daily_backup(conn: &rusqlite::Connection, folder: &Path) -> Outcome<()> {
 	let backups = folder.join("backups");
 	std::fs::create_dir_all(&backups)?;
-	let file = backups.join(format!(
-		"{}.db",
-		db::today(conn).map_err(|e| e.to_string())?
-	));
+	let file = backups.join(format!("{}.db", db::today(conn).map_err(|e| e.to_string())?));
 	if !file.exists() {
 		db::copy_to(conn, &file).map_err(|e| e.to_string())?;
 	}
 	Ok(())
 }
 
+/// Fills an empty restaurant with sample tables and dishes; a used one is left alone.
 fn fill_demo(conn: &mut rusqlite::Connection) -> error::Result<()> {
 	let used: i64 = conn.query_row(
 		"SELECT (SELECT count(*) FROM menu_item) + (SELECT count(*) FROM dining_table)",
@@ -138,9 +136,7 @@ fn fill_demo(conn: &mut rusqlite::Connection) -> error::Result<()> {
 /// Opens the counter page in the usual browser.
 fn open_browser(address: &str) {
 	let started = if cfg!(windows) {
-		Command::new("rundll32")
-			.args(["url.dll,FileProtocolHandler", address])
-			.spawn()
+		Command::new("rundll32").args(["url.dll,FileProtocolHandler", address]).spawn()
 	} else {
 		Command::new("xdg-open")
 			.arg(address)
@@ -186,12 +182,40 @@ async fn main() {
 	// After a double click the window would close before anyone could read this.
 	if cfg!(windows) && std::io::stdin().is_terminal() {
 		eprintln!("Press Enter to close.");
-		// Nothing more can be done if even this fails: the program ends anyway.
-		let _ = std::io::stdin().read_line(&mut String::new());
+		if let Err(e) = std::io::stdin().read_line(&mut String::new()) {
+			eprintln!("The keyboard cannot be read: {e}");
+		}
 	}
 	std::process::exit(1);
 }
 
+/// The port, or None when this program already runs there.
+async fn own_port(port: u16, updated: bool) -> Outcome<Option<TcpListener>> {
+	match take_port(port, updated).await {
+		Ok(listener) => Ok(Some(listener)),
+		Err(_) if already_running(port) => Ok(None),
+		Err(e) => Err(format!(
+			"Port {port} is used by another program ({e}). Try --port 8090."
+		)
+		.into()),
+	}
+}
+
+/// Opens the data, makes the backup of the day and, if asked, adds the samples.
+fn open_data(options: &Options) -> Outcome<rusqlite::Connection> {
+	std::fs::create_dir_all(&options.folder)?;
+	let file = options.folder.join("table-order.db");
+	let mut conn = db::open(&file).map_err(|e| e.to_string())?;
+	if let Err(e) = daily_backup(&conn, &options.folder) {
+		eprintln!("WARNING: today's backup could not be made: {e}");
+	}
+	if options.demo {
+		fill_demo(&mut conn).map_err(|e| e.to_string())?;
+	}
+	Ok(conn)
+}
+
+/// Starts everything and serves the screens until Ctrl+C or an update.
 async fn run() -> Outcome<()> {
 	let options = options()?;
 	// Asked now, because an update renames the running program.
@@ -199,35 +223,16 @@ async fn run() -> Outcome<()> {
 	let updated = std::env::var_os(update::JUST_UPDATED).is_some();
 	let counter = format!("http://localhost:{}/counter", options.port);
 	// The port comes first: a second copy must not touch the data.
-	let listener = match take_port(options.port, updated).await {
-		Ok(listener) => listener,
-		Err(_) if already_running(options.port) => {
-			println!("It is already running.");
-			if options.browser {
-				open_browser(&counter);
-			}
-			return Ok(());
+	let Some(listener) = own_port(options.port, updated).await? else {
+		println!("It is already running.");
+		if options.browser {
+			open_browser(&counter);
 		}
-		Err(e) => {
-			return Err(format!(
-				"Port {} is used by another program ({e}). Try --port 8090.",
-				options.port
-			)
-			.into())
-		}
+		return Ok(());
 	};
-	std::fs::create_dir_all(&options.folder)?;
-	let mut conn =
-		db::open(&options.folder.join("table-order.db")).map_err(|e| e.to_string())?;
-	if let Err(e) = daily_backup(&conn, &options.folder) {
-		eprintln!("WARNING: today's backup could not be made: {e}");
-	}
-	if options.demo {
-		fill_demo(&mut conn).map_err(|e| e.to_string())?;
-	}
 	let app = api::App {
-		conn: Arc::new(Mutex::new(conn)),
-		changed: tokio::sync::broadcast::channel(16).0,
+		conn: Arc::new(Mutex::new(open_data(&options)?)),
+		changed: tokio::sync::watch::Sender::new(0),
 		joining: Arc::default(),
 		folder: options.folder.clone(),
 		port: options.port,

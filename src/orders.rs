@@ -75,11 +75,9 @@ pub fn place(conn: &mut Connection, order: &NewOrder) -> Result<()> {
 /// The open bill of a table, or a new one.
 fn open_bill(tx: &Transaction, table_id: i64) -> Result<i64> {
 	let table: Option<i64> = tx
-		.query_row(
-			"SELECT id FROM dining_table WHERE id = ? AND active",
-			[table_id],
-			|r| r.get(0),
-		)
+		.query_row("SELECT id FROM dining_table WHERE id = ? AND active", [table_id], |r| {
+			r.get(0)
+		})
 		.optional()?;
 	if table.is_none() {
 		return refuse("This table no longer exists.");
@@ -105,7 +103,8 @@ fn add_line(tx: &Transaction, ticket: i64, waiter: &str, line: &NewLine) -> Resu
 	}
 	let dish: Option<(String, i64, bool, bool)> = tx
 		.query_row(
-			"SELECT name, price, kitchen, available AND active FROM menu_item WHERE id = ?",
+			"SELECT name, price, kitchen, available AND active
+			 FROM menu_item WHERE id = ?",
 			[line.item_id],
 			|r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
 		)
@@ -118,13 +117,10 @@ fn add_line(tx: &Transaction, ticket: i64, waiter: &str, line: &NewLine) -> Resu
 			"{name} is sold out. Nothing was sent; please change the order."
 		));
 	}
-	let (status, served_by) = if kitchen {
-		("cooking", "")
-	} else {
-		("served", waiter)
-	};
+	let (status, served_by) = if kitchen { ("cooking", "") } else { ("served", waiter) };
 	tx.execute(
-		"INSERT INTO order_line (ticket_id, item_id, name, price, qty, note, status, served_by)
+		"INSERT INTO order_line
+		 (ticket_id, item_id, name, price, qty, note, status, served_by)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 		params![
 			ticket,
@@ -132,16 +128,20 @@ fn add_line(tx: &Transaction, ticket: i64, waiter: &str, line: &NewLine) -> Resu
 			name,
 			price,
 			line.qty,
-			line.note.trim(), status, served_by],
+			line.note.trim(),
+			status,
+			served_by
+		],
 	)?;
 	Ok(())
 }
 
+/// A dish of an order with its bill and table.
 fn find_line(tx: &Transaction, id: i64) -> Result<Line> {
 	let line = tx
 		.query_row(
-			"SELECT b.id, l.name, l.qty, l.status, b.status = 'open', d.name, l.served_by
-			 FROM order_line l JOIN ticket t ON t.id = l.ticket_id
+			"SELECT b.id, l.name, l.qty, l.status, b.status = 'open',
+			 d.name, l.served_by FROM order_line l JOIN ticket t ON t.id = l.ticket_id
 			 JOIN bill b ON b.id = t.bill_id JOIN dining_table d ON d.id = b.table_id
 			 WHERE l.id = ?",
 			[id],
@@ -225,29 +225,7 @@ pub fn cancel(
 	if !(1..=line.qty).contains(&qty) {
 		return refuse(format!("There are only {} on the bill now.", line.qty));
 	}
-	// Only a cook who is still at it has to be told.
-	let news = if line.status == "cooking" {
-		"cancelled"
-	} else {
-		""
-	};
-	if qty < line.qty {
-		tx.execute(
-			"INSERT INTO order_line (ticket_id, item_id, name, price, qty, note, status, news)
-			 SELECT ticket_id, item_id, name, price, ?, note, 'cancelled', ?
-			 FROM order_line WHERE id = ?",
-			params![qty, news, id],
-		)?;
-		tx.execute(
-			"UPDATE order_line SET qty = qty - ? WHERE id = ?",
-			params![qty, id],
-		)?;
-	} else {
-		tx.execute(
-			"UPDATE order_line SET status = 'cancelled', news = ? WHERE id = ?",
-			params![news, id],
-		)?;
-	}
+	take_off(&tx, id, qty, &line)?;
 	let why = match reason.trim() {
 		"" => String::new(),
 		text => format!(" ({text})"),
@@ -256,6 +234,27 @@ pub fn cancel(
 	db::log(&tx, who, &what)?;
 	close_if_empty(&tx, line.bill_id)?;
 	tx.commit()?;
+	Ok(())
+}
+
+/// Marks `qty` of a line as cancelled. The rest, if any, stays as it was.
+fn take_off(tx: &Transaction, id: i64, qty: i64, line: &Line) -> Result<()> {
+	// Only a cook who is still at it has to be told.
+	let news = if line.status == "cooking" { "cancelled" } else { "" };
+	if qty == line.qty {
+		tx.execute(
+			"UPDATE order_line SET status = 'cancelled', news = ? WHERE id = ?",
+			params![news, id],
+		)?;
+		return Ok(());
+	}
+	tx.execute(
+		"INSERT INTO order_line (ticket_id, item_id, name, price, qty, note, status, news)
+		 SELECT ticket_id, item_id, name, price, ?, note, 'cancelled', ?
+		 FROM order_line WHERE id = ?",
+		params![qty, news, id],
+	)?;
+	tx.execute("UPDATE order_line SET qty = qty - ? WHERE id = ?", params![qty, id])?;
 	Ok(())
 }
 
@@ -277,16 +276,13 @@ pub fn change_line(conn: &mut Connection, id: i64, qty: i64, note: &str, who: &s
 		return refuse("Please check the quantity.");
 	}
 	let available: bool = tx.query_row(
-		"SELECT m.available AND m.active FROM order_line l JOIN menu_item m ON m.id = l.item_id
-		 WHERE l.id = ?",
+		"SELECT m.available AND m.active FROM order_line l
+		 JOIN menu_item m ON m.id = l.item_id WHERE l.id = ?",
 		[id],
 		|r| r.get(0),
 	)?;
 	if qty > line.qty && !available {
-		return refuse(format!(
-			"{} is sold out. There can be no more of it.",
-			line.name
-		));
+		return refuse(format!("{} is sold out. There can be no more of it.", line.name));
 	}
 	let changed = tx.execute(
 		"UPDATE order_line SET qty = ?1, note = ?2, news = 'changed'
@@ -326,10 +322,11 @@ fn close_if_empty(tx: &Transaction, bill: i64) -> Result<()> {
 
 /// Marks that the table wants to pay, so the counter sees it.
 pub fn ask_for_bill(conn: &Connection, bill: i64) -> Result<()> {
-	conn.execute(
-		"UPDATE bill SET asked = 1 WHERE id = ? AND status = 'open'",
-		[bill],
-	)?;
+	let changed =
+		conn.execute("UPDATE bill SET asked = 1 WHERE id = ? AND status = 'open'", [bill])?;
+	if changed == 0 {
+		return refuse("This bill is already closed.");
+	}
 	Ok(())
 }
 
@@ -338,7 +335,8 @@ pub fn move_bill(conn: &mut Connection, bill: i64, to_table: i64, who: &str) -> 
 	let tx = begin(conn)?;
 	let from: Option<(i64, String)> = tx
 		.query_row(
-			"SELECT b.table_id, d.name FROM bill b JOIN dining_table d ON d.id = b.table_id
+			"SELECT b.table_id, d.name FROM bill b
+			 JOIN dining_table d ON d.id = b.table_id
 			 WHERE b.id = ? AND b.status = 'open'",
 			[bill],
 			|r| Ok((r.get(0)?, r.get(1)?)),
@@ -352,24 +350,17 @@ pub fn move_bill(conn: &mut Connection, bill: i64, to_table: i64, who: &str) -> 
 	}
 	let target = open_bill(&tx, to_table)?;
 	carry_discount(&tx, bill, target)?;
+	tx.execute("UPDATE ticket SET bill_id = ? WHERE bill_id = ?", [target, bill])?;
 	tx.execute(
-		"UPDATE ticket SET bill_id = ? WHERE bill_id = ?",
-		[target, bill],
-	)?;
-	tx.execute(
-		"UPDATE bill SET status = 'closed', closed_at = unixepoch(), total = 0 WHERE id = ?",
+		"UPDATE bill SET status = 'closed', closed_at = unixepoch(), total = 0
+		 WHERE id = ?",
 		[bill],
 	)?;
-	let to_name: String = tx.query_row(
-		"SELECT name FROM dining_table WHERE id = ?",
-		[to_table],
-		|r| r.get(0),
-	)?;
-	db::log(
-		&tx,
-		who,
-		&format!("Moved table {from_name} to table {to_name}"),
-	)?;
+	let to_name: String =
+		tx.query_row("SELECT name FROM dining_table WHERE id = ?", [to_table], |r| {
+			r.get(0)
+		})?;
+	db::log(&tx, who, &format!("Moved table {from_name} to table {to_name}"))?;
 	tx.commit()?;
 	Ok(())
 }
@@ -398,18 +389,17 @@ pub fn total(conn: &Connection, bill: i64) -> Result<i64> {
 
 /// True while any table still has to pay.
 pub fn any_open(conn: &Connection) -> Result<bool> {
-	Ok(conn.query_row(
-		"SELECT EXISTS (SELECT 1 FROM bill WHERE status = 'open')",
-		[],
-		|r| r.get(0),
-	)?)
+	Ok(conn.query_row("SELECT EXISTS (SELECT 1 FROM bill WHERE status = 'open')", [], |r| {
+		r.get(0)
+	})?)
 }
 
 /// The dishes before any discount.
 pub fn subtotal(conn: &Connection, bill: i64) -> Result<i64> {
 	Ok(conn.query_row(
 		"SELECT coalesce(sum(l.price * l.qty), 0) FROM order_line l
-		 JOIN ticket t ON t.id = l.ticket_id WHERE t.bill_id = ? AND l.status <> 'cancelled'",
+		 JOIN ticket t ON t.id = l.ticket_id
+		 WHERE t.bill_id = ? AND l.status <> 'cancelled'",
 		[bill],
 		|r| r.get(0),
 	)?)
@@ -432,9 +422,7 @@ pub fn pay(conn: &mut Connection, bill: i64, expected: i64, method: &str) -> Res
 	}
 	let now = total(&tx, bill)?;
 	if now != expected {
-		return refuse(format!(
-			"The bill has just changed. The total is now {now}."
-		));
+		return refuse(format!("The bill has just changed. The total is now {now}."));
 	}
 	tx.execute(
 		"UPDATE bill SET status = 'paid', closed_at = unixepoch(), total = ?, method = ?
@@ -456,7 +444,8 @@ pub fn reopen(conn: &mut Connection, bill: i64) -> Result<()> {
 	let found: Option<(i64, i64, String, bool)> = tx
 		.query_row(
 			"SELECT b.table_id, b.total, d.name, d.active FROM bill b
-			 JOIN dining_table d ON d.id = b.table_id WHERE b.id = ? AND b.status = 'paid'",
+			 JOIN dining_table d ON d.id = b.table_id
+			 WHERE b.id = ? AND b.status = 'paid'",
 			[bill],
 			|r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
 		)
@@ -475,14 +464,11 @@ pub fn reopen(conn: &mut Connection, bill: i64) -> Result<()> {
 		));
 	}
 	tx.execute(
-		"UPDATE bill SET status='open', closed_at=NULL, total=NULL, method=NULL WHERE id = ?",
+		"UPDATE bill SET status='open', closed_at=NULL, total=NULL, method=NULL
+		 WHERE id = ?",
 		[bill],
 	)?;
-	db::log(
-		&tx,
-		"Counter",
-		&format!("Reopened paid bill {bill}, table {name}, {amount}"),
-	)?;
+	db::log(&tx, "Counter", &format!("Reopened paid bill {bill}, table {name}, {amount}"))?;
 	tx.commit()?;
 	Ok(())
 }

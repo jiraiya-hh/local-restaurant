@@ -42,17 +42,16 @@ pub fn save_dish_in(tx: &Connection, dish: &Dish) -> Result<()> {
 	}
 	let Some(id) = dish.id else {
 		tx.execute(
-			"INSERT INTO menu_item (name, category, price, kitchen) VALUES (?, ?, ?, ?)",
+			"INSERT INTO menu_item (name, category, price, kitchen)
+			 VALUES (?, ?, ?, ?)",
 			params![name, category, dish.price, dish.kitchen],
 		)?;
 		return Ok(());
 	};
 	let old: Option<i64> = tx
-		.query_row(
-			"SELECT price FROM menu_item WHERE id = ? AND active",
-			[id],
-			|r| r.get(0),
-		)
+		.query_row("SELECT price FROM menu_item WHERE id = ? AND active", [id], |r| {
+			r.get(0)
+		})
 		.optional()?;
 	let Some(old) = old else {
 		return refuse("This dish is no longer on the menu.");
@@ -62,15 +61,12 @@ pub fn save_dish_in(tx: &Connection, dish: &Dish) -> Result<()> {
 		params![name, category, dish.price, dish.kitchen, id],
 	)?;
 	if old != dish.price {
-		db::log(
-			tx,
-			"Counter",
-			&format!("Price of {name}: {old} to {}", dish.price),
-		)?;
+		db::log(tx, "Counter", &format!("Price of {name}: {old} to {}", dish.price))?;
 	}
 	Ok(())
 }
 
+/// Takes a dish off the menu; old bills keep it.
 pub fn remove_dish(conn: &Connection, id: i64) -> Result<()> {
 	conn.execute("UPDATE menu_item SET active = 0 WHERE id = ?", [id])?;
 	Ok(())
@@ -78,13 +74,17 @@ pub fn remove_dish(conn: &Connection, id: i64) -> Result<()> {
 
 /// Marks a dish as sold out, or as available again.
 pub fn set_available(conn: &Connection, id: i64, available: bool) -> Result<()> {
-	conn.execute(
-		"UPDATE menu_item SET available = ? WHERE id = ?",
+	let changed = conn.execute(
+		"UPDATE menu_item SET available = ? WHERE id = ? AND active",
 		params![available, id],
 	)?;
+	if changed == 0 {
+		return refuse("This dish is no longer on the menu.");
+	}
 	Ok(())
 }
 
+/// Adds a table, or gives the table `id` another name.
 pub fn save_table(conn: &Connection, id: Option<i64>, name: &str) -> Result<()> {
 	let name = name.trim();
 	if name.is_empty() {
@@ -98,16 +98,20 @@ pub fn save_table(conn: &Connection, id: Option<i64>, name: &str) -> Result<()> 
 	if same > 0 {
 		return refuse(format!("There is already a table called {name}."));
 	}
-	match id {
+	let changed = match id {
 		Some(id) => conn.execute(
-			"UPDATE dining_table SET name=? WHERE id=?",
+			"UPDATE dining_table SET name = ? WHERE id = ? AND active",
 			params![name, id],
 		)?,
 		None => conn.execute("INSERT INTO dining_table (name) VALUES (?)", [name])?,
 	};
+	if changed == 0 {
+		return refuse("This table no longer exists.");
+	}
 	Ok(())
 }
 
+/// Takes a table out of the room, unless guests are still sitting there.
 pub fn remove_table(conn: &Connection, id: i64) -> Result<()> {
 	let changed = conn.execute(
 		"UPDATE dining_table SET active = 0 WHERE id = ?1

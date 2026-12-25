@@ -13,33 +13,18 @@ fn room() -> Connection {
 }
 
 fn dish(c: &mut Connection, id: Option<i64>, name: &str, price: i64, kitchen: bool) {
-	let d = Dish {
-		id,
-		name: name.into(),
-		category: "".into(),
-		price,
-		kitchen,
-	};
+	let d = Dish { id, name: name.into(), category: "".into(), price, kitchen };
 	save_dish(c, &d).unwrap();
 }
 
 fn order(c: &mut Connection, table: i64, key: &str, lines: &[(i64, i64)]) -> Result<()> {
 	let lines = lines
 		.iter()
-		.map(|&(item_id, qty)| NewLine {
-			item_id,
-			qty,
-			note: String::new(),
-		})
+		.map(|&(item_id, qty)| NewLine { item_id, qty, note: String::new() })
 		.collect();
 	place(
 		c,
-		&NewOrder {
-			table_id: table,
-			waiter: "Aye".into(),
-			request_key: key.into(),
-			lines,
-		},
+		&NewOrder { table_id: table, waiter: "Aye".into(), request_key: key.into(), lines },
 	)
 }
 
@@ -57,10 +42,7 @@ fn an_order_sent_twice_is_saved_once() {
 	order(&mut c, 1, "k", &[(1, 2), (2, 1)]).unwrap();
 	order(&mut c, 1, "k", &[(1, 2), (2, 1)]).unwrap();
 	assert_eq!(total(&c, 1).unwrap(), 6000);
-	assert_eq!(
-		count(&c, "SELECT count(*) FROM order_line WHERE status='cooking'"),
-		1
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM order_line WHERE status='cooking'"), 1);
 }
 
 #[test]
@@ -111,10 +93,7 @@ fn only_the_counter_cancels_food_that_is_made() {
 	set_status(&mut c, 1, "ready", "Su").unwrap();
 	assert!(refused(cancel(&mut c, 1, 1, "Aye", "", false)));
 	cancel(&mut c, 1, 1, "Counter", "", true).unwrap();
-	assert_eq!(
-		count(&c, "SELECT count(*) FROM bill WHERE status='open'"),
-		0
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM bill WHERE status='open'"), 0);
 }
 
 #[test]
@@ -124,10 +103,7 @@ fn moving_to_a_busy_table_joins_the_bills() {
 	order(&mut c, 2, "b", &[(2, 1)]).unwrap();
 	move_bill(&mut c, 1, 2, "Aye").unwrap();
 	assert_eq!(total(&c, 2).unwrap(), 3500);
-	assert_eq!(
-		count(&c, "SELECT count(*) FROM bill WHERE status='open'"),
-		1
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM bill WHERE status='open'"), 1);
 }
 
 #[test]
@@ -135,10 +111,7 @@ fn food_of_a_paid_table_stays_in_the_kitchen() {
 	let mut c = room();
 	order(&mut c, 1, "a", &[(1, 1)]).unwrap();
 	pay(&mut c, 1, 2500, "phone").unwrap();
-	assert_eq!(
-		count(&c, "SELECT count(*) FROM order_line WHERE status='cooking'"),
-		1
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM order_line WHERE status='cooking'"), 1);
 	set_status(&mut c, 1, "ready", "Su").unwrap();
 	set_status(&mut c, 1, "served", "Su").unwrap();
 }
@@ -159,34 +132,19 @@ fn a_paid_bill_can_be_reopened_only_on_a_free_table() {
 fn the_first_waiter_to_take_a_dish_has_it() {
 	let mut c = room();
 	order(&mut c, 1, "a", &[(1, 1)]).unwrap();
-	assert!(
-		refused(set_status(&mut c, 1, "served", "Su")),
-		"not cooked yet"
-	);
+	assert!(refused(set_status(&mut c, 1, "served", "Su")), "not cooked yet");
 	set_status(&mut c, 1, "ready", "").unwrap();
 	set_status(&mut c, 1, "served", "Su").unwrap();
 	set_status(&mut c, 1, "served", "Su").unwrap();
 	assert!(refused(set_status(&mut c, 1, "served", "Aye")));
-	assert_eq!(
-		count(&c, "SELECT count(*) FROM order_line WHERE served_by='Su'"),
-		1
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM order_line WHERE served_by='Su'"), 1);
 }
 
 #[test]
 fn an_order_needs_a_waiter_name() {
 	let mut c = room();
-	let lines = vec![NewLine {
-		item_id: 1,
-		qty: 1,
-		note: String::new(),
-	}];
-	let nameless = NewOrder {
-		table_id: 1,
-		waiter: " ".into(),
-		request_key: "k".into(),
-		lines,
-	};
+	let lines = vec![NewLine { item_id: 1, qty: 1, note: String::new() }];
+	let nameless = NewOrder { table_id: 1, waiter: " ".into(), request_key: "k".into(), lines };
 	assert!(refused(place(&mut c, &nameless)));
 }
 
@@ -215,10 +173,7 @@ fn strange_discounts_are_refused() {
 	let mut c = room();
 	order(&mut c, 1, "a", &[(1, 1)]).unwrap();
 	for (percent, amount) in [(101, 0), (-1, 0), (0, -5), (0, 2501), (10, 100)] {
-		assert!(
-			refused(off(&mut c, 1, percent, amount)),
-			"{percent} {amount}"
-		);
+		assert!(refused(off(&mut c, 1, percent, amount)), "{percent} {amount}");
 	}
 	pay(&mut c, 1, 2500, "cash").unwrap();
 	assert!(refused(off(&mut c, 1, 10, 0)));
@@ -229,17 +184,11 @@ fn the_discounted_amount_is_what_is_paid_and_reported() {
 	let mut c = room();
 	order(&mut c, 1, "a", &[(1, 1)]).unwrap();
 	off(&mut c, 1, 10, 0).unwrap();
-	assert!(
-		refused(pay(&mut c, 1, 2500, "cash")),
-		"the amount before the discount"
-	);
+	assert!(refused(pay(&mut c, 1, 2500, "cash")), "the amount before the discount");
 	pay(&mut c, 1, 2250, "cash").unwrap();
 	let day = crate::view::day(&c, None).unwrap();
 	assert_eq!(
-		(
-			day["bills"][0]["total"].as_i64(),
-			day["bills"][0]["discount"].as_i64()
-		),
+		(day["bills"][0]["total"].as_i64(), day["bills"][0]["discount"].as_i64()),
 		(Some(2250), Some(250))
 	);
 	let paper = crate::view::receipt(&c, 1).unwrap();
@@ -263,12 +212,8 @@ fn a_discount_moves_along_but_stops_two_bills_from_joining() {
 }
 
 fn news(c: &Connection) -> Vec<(i64, String, String)> {
-	let mut query = c
-		.prepare("SELECT qty, status, news FROM order_line ORDER BY id")
-		.unwrap();
-	let rows = query
-		.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-		.unwrap();
+	let mut query = c.prepare("SELECT qty, status, news FROM order_line ORDER BY id").unwrap();
+	let rows = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
 	rows.map(|r| r.unwrap()).collect()
 }
 
@@ -280,13 +225,7 @@ fn a_sent_dish_can_be_changed_until_it_is_ready() {
 	change_line(&mut c, 1, 2, "No chilli", "Aye").unwrap();
 	assert_eq!(total(&c, 1).unwrap(), 5000, "the old price stays");
 	assert_eq!(news(&c), [(2, "cooking".into(), "changed".into())]);
-	assert_eq!(
-		count(
-			&c,
-			"SELECT count(*) FROM log WHERE what LIKE 'Changed%3 to 2'"
-		),
-		1
-	);
+	assert_eq!(count(&c, "SELECT count(*) FROM log WHERE what LIKE 'Changed%3 to 2'"), 1);
 	set_available(&c, 1, false).unwrap();
 	assert!(refused(change_line(&mut c, 1, 4, "", "Aye")), "sold out");
 	assert!(refused(change_line(&mut c, 1, 0, "", "Aye")));

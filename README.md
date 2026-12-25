@@ -57,7 +57,16 @@ Dishes that are not in the file stay on the menu.
   folder is on the same disk, so also use **Save a backup** with a USB stick.
 - Set tablets to keep the screen on while charging: a sleeping screen makes no sound.
 - Give the laptop a fixed address in the router, or the tablets must scan again when it changes.
-- The Wi-Fi traffic is not encrypted. Keep staff on their own Wi-Fi, apart from guests.
+
+## Safety
+
+- **Use a staff Wi-Fi with its own password, apart from guests.** This matters most: the traffic
+  between phones and laptop is not encrypted, so somebody on the same Wi-Fi could listen in.
+- Whoever sits at the laptop is the counter. Lock its screen when nobody is there.
+- When a waiter leaves or loses a phone, press **New code** in Set-up; the others scan again.
+- Names are taken on trust: a waiter could write a colleague's name.
+- A backup holds all sales and the join codes, so keep the USB stick safe.
+- Without the code a device gets nothing, and other websites cannot reach the counter page.
 
 ## Update
 
@@ -74,6 +83,8 @@ for updates on its own.
     node tests/words.mjs                    # every text has its Burmese
     tests/update.sh                         # an old version updates itself to a new one
     cargo build && node tests/evening.mjs   # a whole evening in a real browser (needs Chromium)
+
+The coding style, which follows the Linux kernel, is in [DEVELOPING.md](DEVELOPING.md).
 
 ## Licence
 

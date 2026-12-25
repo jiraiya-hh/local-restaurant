@@ -38,11 +38,8 @@ type Row = (usize, Vec<String>);
 
 /// Reads the file and compares it with the menu. Nothing is saved.
 pub fn preview(conn: &Connection, bytes: &[u8]) -> Result<Preview> {
-	let rows = if bytes.starts_with(b"PK") || bytes.starts_with(&[0xD0, 0xCF]) {
-		workbook_rows(bytes)?
-	} else {
-		text_rows(bytes)?
-	};
+	let is_workbook = bytes.starts_with(b"PK") || bytes.starts_with(&[0xD0, 0xCF]);
+	let rows = if is_workbook { workbook_rows(bytes)? } else { text_rows(bytes)? };
 	if rows.len() > MOST_ROWS {
 		return refuse("This file is too long to be a menu.");
 	}
@@ -52,35 +49,29 @@ pub fn preview(conn: &Connection, bytes: &[u8]) -> Result<Preview> {
 	let mut group = String::new();
 	let mut result = Preview::default();
 	for (number, cells) in &rows[first..] {
-		let cell = |i: usize| cells.get(i).map_or("", |c| c.trim());
-		let name = cell(columns.name);
-		// A group written once counts for the rows below it.
-		if let Some(text) = columns.group.map(cell).filter(|t| !t.is_empty()) {
-			group = text.to_string();
-		}
 		if cells.iter().all(|c| c.trim().is_empty()) {
 			continue;
 		}
-		if name.is_empty() {
-			result.problems.push(format!("Row {number}: no dish name"));
-			continue;
+		// A group written once counts for the rows below it.
+		let own_group = columns.group.map_or("", |i| cell(cells, i));
+		if !own_group.is_empty() {
+			group = own_group.to_string();
 		}
-		let Some(price) = read_price(cell(columns.price)) else {
-			let text = cell(columns.price);
-			result.problems.push(format!(
+		match read_dish(cells, &columns, &group, &menu) {
+			Ok(found) if seen.insert(key(&found.dish.name)) => {
+				result.dishes.push(found)
+			}
+			Ok(found) => result.problems.push(format!(
+				"Row {number}: {} is in the file twice",
+				found.dish.name
+			)),
+			Err(Unusable::NoName) => {
+				result.problems.push(format!("Row {number}: no dish name"));
+			}
+			Err(Unusable::Price { name, text }) => result.problems.push(format!(
 				"Row {number}: {name}, price \"{text}\" is not clear"
-			));
-			continue;
-		};
-		if !seen.insert(key(name)) {
-			result.problems
-				.push(format!("Row {number}: {name} is in the file twice"));
-			continue;
+			)),
 		}
-		let old = menu.get(&key(name));
-		let kitchen = columns.kitchen.map_or("", cell);
-		result.dishes
-			.push(compare(name, &group, price, kitchen, old));
 	}
 	if result.dishes.is_empty() && result.problems.is_empty() {
 		return refuse("There are no dishes in this file.");
@@ -88,6 +79,37 @@ pub fn preview(conn: &Connection, bytes: &[u8]) -> Result<Preview> {
 	Ok(result)
 }
 
+/// Why a row of the spreadsheet is left out.
+enum Unusable {
+	NoName,
+	Price { name: String, text: String },
+}
+
+/// The text of a cell; a row may be shorter than the others.
+fn cell(cells: &[String], i: usize) -> &str {
+	cells.get(i).map_or("", |c| c.trim())
+}
+
+/// Reads one row and compares it with the dish of that name on the menu.
+fn read_dish(
+	cells: &[String],
+	columns: &Columns,
+	group: &str,
+	menu: &HashMap<String, Dish>,
+) -> std::result::Result<Found, Unusable> {
+	let name = cell(cells, columns.name);
+	if name.is_empty() {
+		return Err(Unusable::NoName);
+	}
+	let text = cell(cells, columns.price);
+	let Some(price) = read_price(text) else {
+		return Err(Unusable::Price { name: name.to_string(), text: text.to_string() });
+	};
+	let kitchen = columns.kitchen.map_or("", |i| cell(cells, i));
+	Ok(compare(name, group, price, kitchen, menu.get(&key(name))))
+}
+
+/// Fills what the row leaves open from the menu, and says what would change.
 fn compare(name: &str, group: &str, price: i64, kitchen: &str, old: Option<&Dish>) -> Found {
 	let kitchen = match kitchen.to_lowercase().as_str() {
 		"" => old.is_none_or(|o| o.kitchen),
@@ -106,18 +128,8 @@ fn compare(name: &str, group: &str, price: i64, kitchen: &str, old: Option<&Dish
 		}
 		Some(_) => "changed",
 	};
-	let dish = Dish {
-		id: None,
-		name: name.to_string(),
-		category,
-		price,
-		kitchen,
-	};
-	Found {
-		dish,
-		what,
-		old_price: old.map(|o| o.price),
-	}
+	let dish = Dish { id: None, name: name.to_string(), category, price, kitchen };
+	Found { dish, what, old_price: old.map(|o| o.price) }
 }
 
 /// Saves the dishes of a preview, all or none. A dish already on the menu is changed,
@@ -136,28 +148,27 @@ pub fn save(conn: &mut Connection, mut dishes: Vec<Dish>) -> Result<()> {
 /// The menu as CSV. The mark at the start tells Excel that the text is Unicode.
 pub fn export(conn: &Connection) -> Result<Vec<u8>> {
 	let mut query = conn.prepare(
-		"SELECT name, category, price, kitchen FROM menu_item WHERE active ORDER BY category, id",
+		"SELECT name, category, price, kitchen FROM menu_item
+		 WHERE active ORDER BY category, id",
 	)?;
 	let mut out = csv::Writer::from_writer("\u{feff}".as_bytes().to_vec());
 	let failed = |e: csv::Error| Error::Refused(format!("The file could not be made: {e}"));
-	out.write_record(["Dish", "Group", "Price", "Kitchen"])
-		.map_err(failed)?;
+	out.write_record(["Dish", "Group", "Price", "Kitchen"]).map_err(failed)?;
 	let mut rows = query.query([])?;
 	while let Some(r) = rows.next()? {
 		let kitchen = if r.get(3)? { "yes" } else { "no" };
 		let price = r.get::<_, i64>(2)?.to_string();
 		let (name, group): (String, String) = (r.get(0)?, r.get(1)?);
-		out.write_record([name.as_str(), &group, &price, kitchen])
-			.map_err(failed)?;
+		out.write_record([name.as_str(), &group, &price, kitchen]).map_err(failed)?;
 	}
-	out.into_inner()
-		.map_err(|e| Error::Refused(format!("The file could not be made: {e}")))
+	out.into_inner().map_err(|e| Error::Refused(format!("The file could not be made: {e}")))
 }
 
 fn key(name: &str) -> String {
 	name.trim().to_lowercase()
 }
 
+/// The menu now, by the name in small letters.
 fn current(conn: &Connection) -> Result<HashMap<String, Dish>> {
 	let mut query = conn
 		.prepare("SELECT id, name, category, price, kitchen FROM menu_item WHERE active")?;
@@ -199,6 +210,7 @@ fn workbook_rows(bytes: &[u8]) -> Result<Vec<Row>> {
 	refuse("This spreadsheet is empty.")
 }
 
+/// The rows of a CSV file. The separator is the sign that stands most often in the first row.
 fn text_rows(bytes: &[u8]) -> Result<Vec<Row>> {
 	let Ok(text) = std::str::from_utf8(bytes) else {
 		return refuse(
@@ -208,11 +220,8 @@ fn text_rows(bytes: &[u8]) -> Result<Vec<Row>> {
 	let text = text.trim_start_matches('\u{feff}');
 	let line = text.lines().next().unwrap_or("");
 	let count = |c: u8| line.bytes().filter(|&b| b == c).count();
-	let separator = b",;\t"
-		.iter()
-		.copied()
-		.max_by_key(|&c| (count(c), c == b','))
-		.unwrap_or(b',');
+	let separator =
+		b",;\t".iter().copied().max_by_key(|&c| (count(c), c == b',')).unwrap_or(b',');
 	let mut reader = csv::ReaderBuilder::new()
 		.has_headers(false)
 		.flexible(true)
@@ -229,56 +238,38 @@ fn text_rows(bytes: &[u8]) -> Result<Vec<Row>> {
 	Ok(rows)
 }
 
-/// Finds the heading row and its columns. Without headings the order is
+/// The columns, and the first row below the heading. Without headings the order is
 /// dish, price - or dish, group, price, kitchen when there are more columns.
 fn find_columns(rows: &[Row]) -> Result<(Columns, usize)> {
+	for (i, (_, cells)) in rows.iter().enumerate().take(10) {
+		if let Some(columns) = read_heading(cells) {
+			return Ok((columns, i + 1));
+		}
+	}
+	let columns = match rows.iter().map(|(_, cells)| cells.len()).max() {
+		Some(2) => Columns { name: 0, group: None, price: 1, kitchen: None },
+		Some(n) if n > 2 => Columns { name: 0, group: Some(1), price: 2, kitchen: Some(3) },
+		_ => return refuse("Please use the columns Dish, Group and Price."),
+	};
+	Ok((columns, 0))
+}
+
+/// The columns by their names, or None when this row is no heading.
+fn read_heading(cells: &[String]) -> Option<Columns> {
 	const PRICE: [&str; 5] = ["price", "cost", "ဈေးနှုန်း", "စျေးနှုန်း", "ဈေး"];
 	const NAME: [&str; 6] = ["dish", "name", "item", "food", "menu", "အမည်"];
 	const GROUP: [&str; 4] = ["group", "category", "type", "အမျိုးအစား"];
-	for (i, (_, cells)) in rows.iter().enumerate().take(10) {
-		let find = |words: &[&str]| {
-			cells.iter().position(|c| {
-				words.iter().any(|w| c.trim().to_lowercase().starts_with(w))
-			})
-		};
-		let Some(price) = find(&PRICE) else { continue };
-		let group = find(&GROUP);
-		let name = find(&NAME)
-			.or_else(|| (0..cells.len()).find(|&c| c != price && Some(c) != group));
-		let Some(name) = name.filter(|&n| n != price) else {
-			continue;
-		};
-		return Ok((
-			Columns {
-				name,
-				group,
-				price,
-				kitchen: find(&["kitchen"]),
-			},
-			i + 1,
-		));
-	}
-	match rows.iter().map(|(_, cells)| cells.len()).max() {
-		Some(2) => Ok((
-			Columns {
-				name: 0,
-				group: None,
-				price: 1,
-				kitchen: None,
-			},
-			0,
-		)),
-		Some(n) if n > 2 => Ok((
-			Columns {
-				name: 0,
-				group: Some(1),
-				price: 2,
-				kitchen: Some(3),
-			},
-			0,
-		)),
-		_ => refuse("Please use the columns Dish, Group and Price."),
-	}
+	let find = |words: &[&str]| {
+		cells.iter()
+			.map(|c| c.trim().to_lowercase())
+			.position(|c| words.iter().any(|w| c.starts_with(w)))
+	};
+	let price = find(&PRICE)?;
+	let group = find(&GROUP);
+	let name = find(&NAME)
+		.or_else(|| (0..cells.len()).find(|&c| c != price && Some(c) != group))
+		.filter(|&n| n != price)?;
+	Some(Columns { name, group, price, kitchen: find(&["kitchen"]) })
 }
 
 /// Reads "2500", "2,500 Ks", "2500.00" and "၂၅၀၀". Anything unclear is None, never a guess.

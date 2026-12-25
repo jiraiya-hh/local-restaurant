@@ -24,7 +24,6 @@ const MOST_BYTES: u64 = 100 * 1024 * 1024;
 pub struct Offer {
 	version: String,
 	newer: bool,
-	notes: String,
 	#[serde(skip)]
 	files: Vec<(String, String)>,
 }
@@ -40,9 +39,8 @@ fn file_name() -> Result<&'static str> {
 
 /// Where to ask. Only test builds listen to the environment variable.
 fn latest_address() -> String {
-	let test = std::env::var("LOCAL_RESTAURANT_UPDATES")
-		.ok()
-		.filter(|_| cfg!(debug_assertions));
+	let test =
+		std::env::var("LOCAL_RESTAURANT_UPDATES").ok().filter(|_| cfg!(debug_assertions));
 	test.unwrap_or_else(|| LATEST.to_string())
 }
 
@@ -54,16 +52,10 @@ fn download(address: &str) -> Result<Vec<u8>> {
 		.build()
 		.into();
 	let failed = |e: ureq::Error| {
-		Error::Refused(format!(
-			"The update could not be reached. Is there internet? ({e})"
-		))
+		Error::Refused(format!("The update could not be reached. Is there internet? ({e})"))
 	};
 	let mut answer = agent.get(address).call().map_err(failed)?;
-	answer.body_mut()
-		.with_config()
-		.limit(MOST_BYTES)
-		.read_to_vec()
-		.map_err(failed)
+	answer.body_mut().with_config().limit(MOST_BYTES).read_to_vec().map_err(failed)
 }
 
 /// Asks GitHub for the newest version.
@@ -71,23 +63,15 @@ pub fn look() -> Result<Offer> {
 	let strange = || Error::Refused("The update page gave a strange answer.".into());
 	let page: Value =
 		serde_json::from_slice(&download(&latest_address())?).map_err(|_| strange())?;
-	let version = page["tag_name"]
-		.as_str()
-		.ok_or_else(strange)?
-		.trim_start_matches('v');
+	let version = page["tag_name"].as_str().ok_or_else(strange)?.trim_start_matches('v');
 	let newest = numbers(version).ok_or_else(strange)?;
-	let files = page["assets"]
-		.as_array()
-		.ok_or_else(strange)?
-		.iter()
-		.filter_map(|a| {
-			let text = |key: &str| a[key].as_str().map(String::from);
-			Some((text("name")?, text("browser_download_url")?))
-		});
+	let files = page["assets"].as_array().ok_or_else(strange)?.iter().filter_map(|a| {
+		let text = |key: &str| a[key].as_str().map(String::from);
+		Some((text("name")?, text("browser_download_url")?))
+	});
 	Ok(Offer {
 		version: version.to_string(),
 		newer: Some(newest) > numbers(VERSION),
-		notes: page["body"].as_str().unwrap_or("").to_string(),
 		files: files.collect(),
 	})
 }
@@ -132,10 +116,7 @@ pub fn install(program: &Path) -> Result<()> {
 }
 
 fn matches_sum(bytes: &[u8], name: &str, sums: &str) -> bool {
-	let ours: String = Sha256::digest(bytes)
-		.iter()
-		.map(|b| format!("{b:02x}"))
-		.collect();
+	let ours: String = Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect();
 	sums.lines()
 		.filter_map(|line| line.split_once(char::is_whitespace))
 		.any(|(sum, file)| file.trim_start_matches([' ', '*']) == name && sum == ours)
@@ -144,16 +125,13 @@ fn matches_sum(bytes: &[u8], name: &str, sums: &str) -> bool {
 /// "local-restaurant.exe" becomes "local-restaurant-old.exe": Windows starts only .exe files.
 fn beside(program: &Path, word: &str) -> PathBuf {
 	let stem = program.file_stem().unwrap_or_default().to_string_lossy();
-	let end = program
-		.extension()
-		.map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
+	let end =
+		program.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
 	program.with_file_name(format!("{stem}-{word}{end}"))
 }
 
 fn not_written(e: std::io::Error) -> Error {
-	Error::Refused(format!(
-		"The new version could not be put in the program's folder: {e}"
-	))
+	Error::Refused(format!("The new version could not be put in the program's folder: {e}"))
 }
 
 fn write_program(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -197,8 +175,7 @@ fn swap(program: &Path, new: &Path) -> Result<()> {
 /// Starts the new program with the same options and ends this one.
 pub fn restart(program: &Path) -> std::io::Result<()> {
 	let mut next = Command::new(program);
-	next.args(std::env::args_os().skip(1))
-		.env(JUST_UPDATED, "1");
+	next.args(std::env::args_os().skip(1)).env(JUST_UPDATED, "1");
 	#[cfg(unix)]
 	{
 		use std::os::unix::process::CommandExt;

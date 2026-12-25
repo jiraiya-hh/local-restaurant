@@ -22,13 +22,33 @@ let offered = { tag: "v9.9.9", bytes: good, sums: `${sum(good)}  ${asset}\n` };
 const site = createServer((request, answer) => {
 	if (request.url === "/file") answer.end(offered.bytes);
 	else if (request.url === "/sums") answer.end(offered.sums);
-	else answer.end(JSON.stringify({ tag_name: offered.tag, body: "News", assets: [
-		{ name: asset, browser_download_url: "http://127.0.0.1:18079/file" },
-		{ name: "SHA256SUMS.txt", browser_download_url: "http://127.0.0.1:18079/sums" }] }));
+	else
+		answer.end(
+			JSON.stringify({
+				tag_name: offered.tag,
+				body: "News",
+				assets: [
+					{
+						name: asset,
+						browser_download_url: "http://127.0.0.1:18079/file",
+					},
+					{
+						name: "SHA256SUMS.txt",
+						browser_download_url: "http://127.0.0.1:18079/sums",
+					},
+				],
+			}),
+		);
 }).listen(18079, "127.0.0.1");
 
-const running = spawn(program, ["--folder", path.join(place, "my data"), "--port", "18078", "--demo", "--no-browser"],
-	{ stdio: "inherit", env: { ...process.env, LOCAL_RESTAURANT_UPDATES: "http://127.0.0.1:18079/latest" } });
+const running = spawn(
+	program,
+	["--folder", path.join(place, "my data"), "--port", "18078", "--demo", "--no-browser"],
+	{
+		stdio: "inherit",
+		env: { ...process.env, LOCAL_RESTAURANT_UPDATES: "http://127.0.0.1:18079/latest" },
+	},
+);
 
 let failed = 0;
 function check(name, right, seen = "") {
@@ -36,9 +56,15 @@ function check(name, right, seen = "") {
 	if (!right) failed += 1;
 }
 async function ask(what, body) {
-	const answer = await fetch(at + what, body && { method: "POST", body: JSON.stringify(body),
-		headers: { "Content-Type": "application/json" } });
-	return { status: answer.status, ...await answer.json() };
+	const answer = await fetch(
+		at + what,
+		body && {
+			method: "POST",
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+		},
+	);
+	return { status: answer.status, ...(await answer.json()) };
 }
 async function until(test) {
 	for (let i = 0; i < 150; i += 1) {
@@ -52,15 +78,27 @@ async function until(test) {
 async function refused(name, words) {
 	const answer = await ask("update", {});
 	const state = await ask("state");
-	check(name, answer.status === 409 && answer.error.includes(words) && state.version === "0.0.1"
-		&& !fs.existsSync(kept) && sum(fs.readFileSync(program)) === sum(fs.readFileSync(oldBuild)), answer);
+	check(
+		name,
+		answer.status === 409 &&
+			answer.error.includes(words) &&
+			state.version === "0.0.1" &&
+			!fs.existsSync(kept) &&
+			sum(fs.readFileSync(program)) === sum(fs.readFileSync(oldBuild)),
+		answer,
+	);
 }
 
 try {
 	check("old version starts", (await until(() => ask("state")))?.version === "0.0.1");
 	const offer = await ask("update");
 	check("the new version is offered", offer.newer && offer.version === "9.9.9", offer);
-	await ask("order", { table_id: 1, waiter: "Aye", request_key: "k", lines: [{ item_id: 1, qty: 1 }] });
+	await ask("order", {
+		table_id: 1,
+		waiter: "Aye",
+		request_key: "k",
+		lines: [{ item_id: 1, qty: 1 }],
+	});
 	await refused("not while a table is open", "open bill");
 	await ask("bill/1/pay", { total: 2500, method: "cash" });
 	const right = offered;
@@ -74,13 +112,29 @@ try {
 	offered = right;
 	const done = await ask("update", {});
 	check("the update is accepted", done.ok, done);
-	const state = await until(async () => { const s = await ask("state"); return s.version === "9.9.9" && s; });
+	const state = await until(async () => {
+		const s = await ask("state");
+		return s.version === "9.9.9" && s;
+	});
 	check("the new version runs by itself", Boolean(state));
 	check("the menu is still there", state?.menu.length === 9);
 	check("yesterday's money is still there", (await ask("day")).bills?.[0]?.total === 2500);
-	check("the old version is kept", sum(fs.readFileSync(kept)) === sum(fs.readFileSync(oldBuild)));
-	check("the data was backed up", fs.existsSync(path.join(place, "my data", "backups", "before-update-from-0.0.1.db")));
-	await ask("order", { table_id: 1, waiter: "Su", request_key: "k2", lines: [{ item_id: 1, qty: 1 }] });
+	check(
+		"the old version is kept",
+		sum(fs.readFileSync(kept)) === sum(fs.readFileSync(oldBuild)),
+	);
+	check(
+		"the data was backed up",
+		fs.existsSync(
+			path.join(place, "my data", "backups", "before-update-from-0.0.1.db"),
+		),
+	);
+	await ask("order", {
+		table_id: 1,
+		waiter: "Su",
+		request_key: "k2",
+		lines: [{ item_id: 1, qty: 1 }],
+	});
 	check("orders go on", (await ask("state")).tables[0].bill?.total === 2500);
 } finally {
 	// On Windows the new program is a new process, so it is found by its name.

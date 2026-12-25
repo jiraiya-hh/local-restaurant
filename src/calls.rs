@@ -105,10 +105,14 @@ pub fn list(conn: &Connection, role: Role) -> Result<Vec<Value>> {
 	let found = query
 		.query_map([role.name()], |r| {
 			Ok(json!({
-				"id": r.get::<_, i64>(0)?, "from": r.get::<_, String>(1)?,
-				"to": r.get::<_, String>(2)?, "table": r.get::<_, Option<String>>(3)?,
-				"who": r.get::<_, String>(4)?, "at": r.get::<_, i64>(5)?,
-				"answered_by": r.get::<_, String>(6)?, "answered_at": r.get::<_, Option<i64>>(7)?,
+				"id": r.get::<_, i64>(0)?,
+				"from": r.get::<_, String>(1)?,
+				"to": r.get::<_, String>(2)?,
+				"table": r.get::<_, Option<String>>(3)?,
+				"who": r.get::<_, String>(4)?,
+				"at": r.get::<_, i64>(5)?,
+				"answered_by": r.get::<_, String>(6)?,
+				"answered_at": r.get::<_, Option<i64>>(7)?,
 			}))
 		})?
 		.collect::<rusqlite::Result<_>>()?;
@@ -121,12 +125,7 @@ mod tests {
 	use crate::db;
 
 	fn new(from: &str, to: &str, who: &str) -> NewCall {
-		NewCall {
-			from: from.into(),
-			to: to.into(),
-			table_id: None,
-			who: who.into(),
-		}
+		NewCall { from: from.into(), to: to.into(), table_id: None, who: who.into() }
 	}
 
 	#[test]
@@ -144,11 +143,7 @@ mod tests {
 		assert_eq!(late.to_string(), "Su is already coming.");
 		assert_eq!(list(&c, Role::Kitchen).unwrap()[0]["answered_by"], "Su");
 		end(&c, Role::Waiter, id).unwrap();
-		assert_eq!(
-			list(&c, Role::Kitchen).unwrap().len(),
-			1,
-			"only the caller ends it"
-		);
+		assert_eq!(list(&c, Role::Kitchen).unwrap().len(), 1, "only the caller ends it");
 		end(&c, Role::Kitchen, id).unwrap();
 		assert!(answer(&c, Role::Waiter, id, "Su").is_err());
 	}
