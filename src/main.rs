@@ -1,4 +1,4 @@
-//! Table Order: one program on the counter laptop; tablets use it through the browser.
+//! Local Restaurant: one program on the counter laptop; tablets use it through the browser.
 
 mod api;
 mod db;
@@ -9,14 +9,20 @@ mod orders;
 mod sheet;
 mod view;
 
-use std::net::{IpAddr, SocketAddr, UdpSocket};
+use std::io::{IsTerminal, Read, Write};
+use std::net::{IpAddr, SocketAddr, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::net::TcpListener;
 
-const HELP: &str = "table-order [--folder DIR] [--port 8080] [--demo]
-  --folder  where the data is kept (default: ~/table-order-data)
-  --port    the port tablets connect to
-  --demo    fill an empty restaurant with sample tables and dishes";
+const HELP: &str = "local-restaurant [--folder DIR] [--port 8080] [--demo] [--no-browser]
+  --folder      where the data is kept. Without it: a folder called data next to the
+                program if there is one, otherwise local-restaurant-data in your home
+  --port        the port tablets connect to
+  --demo        fill an empty restaurant with sample tables and dishes
+  --no-browser  do not open the counter page";
 
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -24,15 +30,33 @@ struct Options {
 	folder: PathBuf,
 	port: u16,
 	demo: bool,
+	browser: bool,
+}
+
+/// Where the data is kept when --folder is not given.
+fn usual_folder() -> PathBuf {
+	let beside = std::env::current_exe()
+		.ok()
+		.and_then(|p| Some(p.parent()?.join("data")));
+	if let Some(folder) = beside.filter(|f| f.is_dir()) {
+		return folder;
+	}
+	let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+	let home = PathBuf::from(home.unwrap_or_default());
+	// The name before the first release.
+	let earlier = home.join("table-order-data");
+	if earlier.is_dir() {
+		return earlier;
+	}
+	home.join("local-restaurant-data")
 }
 
 fn options() -> Outcome<Options> {
-	let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-	let folder = PathBuf::from(home.unwrap_or_default()).join("table-order-data");
 	let mut found = Options {
-		folder,
+		folder: usual_folder(),
 		port: 8080,
 		demo: false,
+		browser: true,
 	};
 	let mut args = std::env::args().skip(1);
 	while let Some(arg) = args.next() {
@@ -40,6 +64,7 @@ fn options() -> Outcome<Options> {
 			"--folder" => found.folder = args.next().ok_or(HELP)?.into(),
 			"--port" => found.port = args.next().ok_or(HELP)?.parse()?,
 			"--demo" => found.demo = true,
+			"--no-browser" => found.browser = false,
 			_ => return Err(HELP.into()),
 		}
 	}
@@ -103,9 +128,72 @@ fn fill_demo(conn: &mut rusqlite::Connection) -> error::Result<()> {
 	Ok(())
 }
 
+/// Opens the counter page in the usual browser.
+fn open_browser(address: &str) {
+	let started = if cfg!(windows) {
+		Command::new("rundll32")
+			.args(["url.dll,FileProtocolHandler", address])
+			.spawn()
+	} else {
+		Command::new("xdg-open")
+			.arg(address)
+			.stdout(Stdio::null())
+			.stderr(Stdio::null())
+			.spawn()
+	};
+	if started.is_err() {
+		println!("Please open this address in your browser: {address}");
+	}
+}
+
+/// True when the program on this port is another copy of this one.
+fn already_running(port: u16) -> bool {
+	let ask =
+		|| -> std::io::Result<String> {
+			let mut line = TcpStream::connect(("127.0.0.1", port))?;
+			line.set_read_timeout(Some(Duration::from_secs(2)))?;
+			line.write_all(b"GET /counter HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
+			let mut page = String::new();
+			line.read_to_string(&mut page)?;
+			Ok(page)
+		};
+	ask().is_ok_and(|page| page.contains("/counter.js"))
+}
+
 #[tokio::main]
-async fn main() -> Outcome<()> {
+async fn main() {
+	let Err(problem) = run().await else { return };
+	eprintln!("{problem}");
+	// After a double click the window would close before anyone could read this.
+	if cfg!(windows) && std::io::stdin().is_terminal() {
+		eprintln!("Press Enter to close.");
+		// Nothing more can be done if even this fails: the program ends anyway.
+		let _ = std::io::stdin().read_line(&mut String::new());
+	}
+	std::process::exit(1);
+}
+
+async fn run() -> Outcome<()> {
 	let options = options()?;
+	let counter = format!("http://localhost:{}/counter", options.port);
+	// The port comes first: a second copy must not touch the data.
+	let listener = match TcpListener::bind(("0.0.0.0", options.port)).await {
+		Ok(listener) => listener,
+		Err(_) if already_running(options.port) => {
+			println!("It is already running.");
+			if options.browser {
+				open_browser(&counter);
+			}
+			return Ok(());
+		}
+		Err(e) => {
+			return Err(format!(
+				"Port {} is used by another program ({e}). Try --port 8090.",
+				options.port
+			)
+			.into())
+		}
+	};
 	std::fs::create_dir_all(&options.folder)?;
 	let mut conn =
 		db::open(&options.folder.join("table-order.db")).map_err(|e| e.to_string())?;
@@ -122,17 +210,13 @@ async fn main() -> Outcome<()> {
 		folder: options.folder.clone(),
 		port: options.port,
 	};
-	let listener = tokio::net::TcpListener::bind(("0.0.0.0", options.port))
-		.await
-		.map_err(|e| {
-			format!(
-				"Port {} cannot be used ({e}). Is it already running?",
-				options.port
-			)
-		})?;
-	println!("Counter:  http://localhost:{}/counter", options.port);
+	println!("Local Restaurant is running. Keep this window open.");
+	println!("Counter:  {counter}");
 	println!("Data:     {}", options.folder.display());
 	let service = api::router(app).into_make_service_with_connect_info::<SocketAddr>();
+	if options.browser {
+		open_browser(&counter);
+	}
 	tokio::select! {
 		ended = axum::serve(listener, service) => ended?,
 		stop = tokio::signal::ctrl_c() => stop?,

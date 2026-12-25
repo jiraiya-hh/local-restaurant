@@ -5,7 +5,7 @@ const T0=Date.now(), out="/tmp/table-order-test", port=18080, prof=process.env.H
 fs.mkdirSync(out,{recursive:true});
 const data=fs.mkdtempSync(out+"/data-");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const startSrv=()=>spawn("./target/debug/table-order",["--folder",data,"--port",port,"--demo"],{stdio:"inherit"});
+const startSrv=()=>spawn("./target/debug/local-restaurant",["--folder",data,"--port",port,"--demo","--no-browser"],{stdio:"inherit"});
 let srv=startSrv();
 const br=spawn("/snap/bin/chromium",["--headless=new","--no-first-run","--disable-gpu","--remote-debugging-port=19222","--user-data-dir="+prof,"about:blank"],{stdio:"ignore"});
 let fails=0; const ok=(n,c,x="")=>{console.log(((Date.now()-T0)/1000).toFixed(1).padStart(5),c?"ok  ":"FAIL",n,c?"":x); if(!c)fails++;};

@@ -1,0 +1,66 @@
+# Tests every push on Windows and Linux. A tag such as v0.1.0 also publishes the downloads.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            name: windows-x64
+            exe: .exe
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Everything inside one file: no Visual C++ download, no particular Linux version.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq musl-tools
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - run: cargo test --locked --release --target ${{ matrix.target }}
+      - run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Serve one table with the finished program
+        run: tests/smoke.sh target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }}
+      - name: Pack
+        run: |
+          folder=local-restaurant-${{ matrix.name }}
+          mkdir "$folder"
+          cp target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }} README.md LICENSE "$folder"
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "$folder.zip" "$folder"
+          else tar czf "$folder.tar.gz" "$folder"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            local-restaurant-*.zip
+            local-restaurant-*.tar.gz
+          if-no-files-found: error
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: sha256sum local-restaurant-* > SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Local Restaurant $GITHUB_REF_NAME" --generate-notes local-restaurant-* SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}

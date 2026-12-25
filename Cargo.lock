@@ -482,6 +482,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "local-restaurant"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "calamine",
+ "csv",
+ "futures-util",
+ "qrcode",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -773,21 +788,6 @@ name = "sync_wrapper"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "38e2e59f9899319b8392d162b49e5c1aa92bea310f46378de43eba6e47f5aebb"
-
-[[package]]
-name = "table-order"
-version = "0.1.0"
-dependencies = [
- "axum",
- "calamine",
- "csv",
- "futures-util",
- "qrcode",
- "rusqlite",
- "serde",
- "serde_json",
- "tokio",
-]
 
 [[package]]
 name = "tokio"

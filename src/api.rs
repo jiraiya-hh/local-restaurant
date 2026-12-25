@@ -509,7 +509,7 @@ async fn backup(State(app): State<App>) -> Result<Response> {
 	};
 	let bytes = read().or_else(|e| refuse(format!("The backup could not be made: {e}")))?;
 	let name = format!(
-		"attachment; filename=\"table-order-{}.db\"",
+		"attachment; filename=\"local-restaurant-{}.db\"",
 		db::today(&conn)?
 	);
 	let kind = "application/octet-stream".to_string();

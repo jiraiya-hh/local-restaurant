@@ -6,10 +6,18 @@ router, but no internet.
 
 ## Start
 
-    cargo build --release
-    ./target/release/table-order            # add --demo to try it with sample dishes
+Download it from [Releases](https://github.com/jiraiya-hh/local-restaurant/releases) and
+unpack it anywhere. There is nothing to install, and nothing else is needed.
 
-Open http://localhost:8080/counter on the laptop. In **Set-up**, add the tables; in
+- **Windows:** double-click `local-restaurant.exe`. Windows may say "Windows protected your
+  PC", because the program is not signed: choose *More info*, then *Run anyway*. When the
+  firewall asks, allow **private networks**, or the phones cannot connect.
+- **Linux:** run `./local-restaurant` in a terminal. It works on any 64-bit (x86) Linux.
+
+The counter page opens by itself. Keep the program's window open while you work. To try it
+with sample dishes, start it with `--demo`.
+
+If it does not open, go to http://localhost:8080/counter on the laptop. In **Set-up**, add the tables; in
 **Menu**, the dishes. Set-up shows two pictures: one for
 waiters, one for the kitchen. Scan the right one, write your name, and start.
 
@@ -29,13 +37,18 @@ Dishes that are not in the file stay on the menu.
 
 - A waiter's phone cannot open the kitchen screen, and the kitchen sees no bills.
 - Only the laptop itself can take payment, change prices or edit the menu.
-- Data is in `~/table-order-data`, with one automatic copy per day in `backups`. That
+- Data is in the folder `local-restaurant-data` in your home folder, so a new version finds
+  it again. To carry program and data together on a USB stick, make a folder called `data`
+  next to the program before the first start.
+- There is one automatic copy per day in `backups`. That
   folder is on the same disk, so also use **Save a backup** with a USB stick.
 - Set tablets to keep the screen on while charging: a sleeping screen makes no sound.
 - Give the laptop a fixed address in the router, or the tablets must scan again when it changes.
 - The Wi-Fi traffic is not encrypted. Keep staff on their own Wi-Fi, apart from guests.
 
-## Check
+## Build and check
+
+    cargo build --release
 
     cargo test                              # orders, bills and payment
     cargo build && node tests/evening.mjs   # a whole evening in a real browser (needs Chromium)
