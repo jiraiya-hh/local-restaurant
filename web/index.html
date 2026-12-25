@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Restaurant</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="index">
+<div id="offline" hidden>No connection to the counter. Trying again…</div>
+<main class="join">
+<h1 id="shop">Local Restaurant</h1>
+<form id="form">
+<label id="codebox" hidden>Code from the counter screen<input id="code" inputmode="numeric" autocomplete="off" maxlength="6"></label>
+<label id="namebox">Your name (waiters)<input id="name" autocomplete="off" maxlength="30"></label>
+<button class="big main wide" id="start" hidden>Start</button>
+<div class="choices" id="choices" hidden>
+<button class="big main" value="/counter">Counter</button>
+<button class="big" value="/waiter">Waiter</button>
+<button class="big" value="/kitchen">Kitchen</button>
+</div>
+</form>
+</main>
+<script src="/common.js"></script>
+<script>
+// The code decides which screen this device gets. Scanning a picture fills it in.
+let role = null;
+$("code").value = location.hash.slice(1);
+$("name").value = myName();
+function show() {
+	$("choices").hidden = role !== "counter";
+	$("start").hidden = role === "counter";
+	$("codebox").hidden = role !== null || location.hash.length > 1;
+	$("namebox").hidden = role === "kitchen";
+}
+async function begin() {
+	try {
+		const now = await api("state");
+		$("shop").textContent = now.shop;
+		// A freshly scanned picture counts more than what the device was before.
+		if (now.role === "counter" || location.hash.length < 2) role = now.role;
+	} catch (err) { if (err.status !== 403) toast(err.message); }
+	show();
+}
+$("form").onsubmit = async (e) => {
+	e.preventDefault();
+	try {
+		if (!role) role = (await api("join", { code: $("code").value })).role;
+	} catch (err) {
+		$("codebox").hidden = false;
+		toast(err.message);
+		return;
+	}
+	const page = e.submitter && e.submitter.value || "/" + role;
+	const name = $("name").value.trim();
+	if (page === "/waiter" && !name) { show(); toast("Please write your name."); return; }
+	if (name) localStorage.setItem("name", name);
+	location.replace(page);
+};
+begin();
+</script>
+</body>
+</html>

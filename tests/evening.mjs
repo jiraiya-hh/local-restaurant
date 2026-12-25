@@ -1,0 +1,151 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+// Plays one evening: join, order, cook, serve, pay, power cut, and who may do what.
+const T0=Date.now(), out="/tmp/table-order-test", port=18080, prof=process.env.HOME+"/snap/chromium/common/to-test-"+process.pid;
+fs.mkdirSync(out,{recursive:true});
+const data=fs.mkdtempSync(out+"/data-");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const startSrv=()=>spawn("./target/debug/table-order",["--folder",data,"--port",port,"--demo"],{stdio:"inherit"});
+let srv=startSrv();
+const br=spawn("/snap/bin/chromium",["--headless=new","--no-first-run","--disable-gpu","--remote-debugging-port=19222","--user-data-dir="+prof,"about:blank"],{stdio:"ignore"});
+let fails=0; const ok=(n,c,x="")=>{console.log(((Date.now()-T0)/1000).toFixed(1).padStart(5),c?"ok  ":"FAIL",n,c?"":x); if(!c)fails++;};
+async function until(f,ms=6000){const e=Date.now()+ms;for(;;){try{const v=await f();if(v)return v}catch(e){} if(Date.now()>e)return null;await sleep(80)}}
+let bws,bn=0;const bwait={};
+async function openBrowser(){
+  const v=await(await fetch("http://127.0.0.1:19222/json/version")).json(),ws=new WebSocket(v.webSocketDebuggerUrl);
+  await new Promise(r=>ws.onopen=r);ws.onmessage=m=>{const d=JSON.parse(m.data);bwait[d.id]?.(d.result)};return ws;
+}
+async function browser(method,params={}){
+  const ws=await(bws??=openBrowser());
+  return new Promise(r=>{const id=++bn;bwait[id]=r;ws.send(JSON.stringify({id,method,params}))});
+}
+async function page(url,w,hh){
+  // Its own browser context: every device has its own cookies and name.
+  const {browserContextId}=await browser("Target.createBrowserContext");
+  const {targetId}=await browser("Target.createTarget",{url:"about:blank",browserContextId});
+  const ws=new WebSocket("ws://127.0.0.1:19222/devtools/page/"+targetId);await new Promise(r=>ws.onopen=r);
+  let n=0;const wait={},errors=[];
+  ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id){wait[d.id]?.(d);delete wait[d.id]}
+    else if(d.method==="Runtime.exceptionThrown")errors.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text)
+    else if(d.method==="Page.javascriptDialogOpening")cmd("Page.handleJavaScriptDialog",{accept:true})};
+  const cmd=(method,params={})=>new Promise(r=>{const id=++n;wait[id]=r;ws.send(JSON.stringify({id,method,params}))});
+  await cmd("Page.enable");await cmd("Runtime.enable");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:w,height:hh,deviceScaleFactor:1,mobile:w<500});
+  const ev=async e=>{const r=await cmd("Runtime.evaluate",{expression:e,awaitPromise:true,returnByValue:true,userGesture:true});if(r.result.exceptionDetails)throw new Error(e+" -> "+JSON.stringify(r.result.exceptionDetails.exception?.description));return r.result.result.value};
+  const text=()=>ev("document.body.innerText");
+  const has=(s,ms)=>until(async()=>(await text()).includes(s),ms);
+  // click the last visible button/link whose text includes s (dialog first)
+  const click=async(s,sel="button,a")=>{const r=await until(()=>ev(`(()=>{const root=document.querySelector("dialog[open]")||document;const b=[...root.querySelectorAll(${JSON.stringify(sel)})].find(b=>(b.matches(".table")?b.querySelector("b").innerText===${JSON.stringify(s)}:b.innerText.includes(${JSON.stringify(s)}))&&!b.disabled&&b.offsetParent);if(!b)return false;b.click();return true})()`),6000);if(!r)throw new Error("cannot click "+s+"\n"+(await text()).slice(0,500))};
+  const shot=async f=>{const r=await cmd("Page.captureScreenshot",{format:"png"});fs.writeFileSync(`${out}/${f}.png`,Buffer.from(r.result.data,"base64"))};
+  const go=async u=>{await cmd("Page.navigate",{url:u});await until(()=>ev("document.readyState==='complete'"))};
+  await go(url);return{ev,text,has,click,shot,go,cmd,errors};
+}
+try{
+  await until(async()=>(await fetch("http://127.0.0.1:19222/json/version")).ok,20000);
+  const shop=await until(async()=>(await fetch(`http://localhost:${port}/api/shop`)).json());
+  const lan=shop.address; ok("lan address",!!lan,JSON.stringify(shop).slice(0,100));
+  const [wc,kc]=shop.joins.map(j=>j.code);
+  const [w,w2,k,c]=await Promise.all([page(lan+"/",390,780),page(lan+"/#"+wc,390,780),page(lan+"/#"+kc,1100,750),page(`http://localhost:${port}/counter`,1280,800)]);
+  // join
+  ok("code asked",await w.has("Code from the counter"));
+  await w.shot("0-join");
+  await w.ev(`$("code").value="abc";$("name").value="Aye";`);await w.click("Start");
+  ok("wrong code refused",await w.has("not right"));
+  await w.ev(`$("code").value="${wc}"`);await w.click("Start");
+  ok("waiter in",await w.has("Free"));
+  await k.click("Start");
+  await w2.click("Start");ok("scanned waiter must give a name",await w2.has("write your name"));
+  await w2.ev(`$("name").value="Su"`);await w2.click("Start");ok("scan needs no typing of the code",await w2.has("Free"));
+  ok("kitchen in",await k.has("Nothing to cook"));
+  // order
+  await w.click("5",".table");await w.click("ရှမ်းခေါက်ဆွဲ");await w.click("ရှမ်းခေါက်ဆွဲ");await w.click("မုန့်ဟင်းခါး");
+  await w.click("Note");await w.click("No chilli");await w.click("Save note");
+  await w.click("Drinks",".chip");await w.click("Water");
+  ok("total before sending",await w.has("Send 4 · 9,000 Ks"),await w.text());
+  await w.shot("1-order");
+  const t=Date.now();await w.click("Send 4");
+  ok("kitchen sees it",await k.has("No chilli"));console.log("     order to kitchen ms:",Date.now()-t);
+  ok("water not in kitchen",!(await k.text()).includes("Water"));
+  await w.click("2",".table");await w.click("ရှမ်းခေါက်ဆွဲ");await w.click("Send 1");
+  ok("same dish added together",await k.has("ရှမ်းခေါက်ဆွဲ × 3",4000),await k.text());
+  ok("waiter name on ticket",await k.has("· Aye"));
+  await k.click("မုန့်ဟင်းခါး",".cook");
+  ok("dish stays in place, green",await until(()=>k.ev(`document.querySelectorAll("article")[0].querySelectorAll(".cook").length===3&&document.querySelectorAll(".cook.done").length===1`)));await k.shot("2-kitchen");
+  ok("waiter told ready",await w.has("I take it"));
+  ok("order shows its waiter",await w2.has("Order: Aye"));
+  ok("name in the table corner",await w2.ev(`[...document.querySelectorAll(".table")][4].querySelector(".who").innerText`)==="Aye");
+  await w2.shot("3-ready");
+  const line=(await(await fetch(`http://localhost:${port}/api/state`)).json()).waiting.find(l=>l.status==="ready").id;
+  const post=(p,u,b)=>p.ev(`fetch("/api/${u}",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(${JSON.stringify(b)})}).then(r=>r.status)`);
+  ok("kitchen cannot take food out",await post(k,`line/${line}/status`,{status:"served",who:"x"})===403);
+await w2.click("I take it");
+  ok("bar gone",await until(async()=>!(await w.text()).includes("I take it")));
+  ok("second waiter is refused",await post(w,`line/${line}/status`,{status:"served",who:"Aye"})===409);
+  ok("waiter cannot say ready",await post(w,`line/${line}/status`,{status:"ready"})===403);
+  ok("waiter cannot mark sold out",await post(w,"dish/1/available",{available:false})===403);
+  ok("kitchen cannot order",await post(k,"order",{table_id:1,waiter:"x",request_key:"x",lines:[{item_id:1,qty:1}]})===403);
+  ok("kitchen gets no bills",await k.ev(`fetch("/api/state").then(r=>r.json()).then(s=>s.tables===undefined)`));
+  // bill
+  await w.click("5",".table");await w.click("Bill 9,000");ok("bill view",await w.has("Total"));await w.shot("4-bill");
+  await w.click("Wants to pay");ok("counter sees wants to pay",await c.has("Wants to pay"));
+  await c.click("5",".table");ok("counter sees who served",await c.has("Served: Su"));await c.shot("5-counter");
+  // price change while a bill is open
+  await c.click("Menu",".chip");await c.has("Add a dish");
+  await c.ev(`(()=>{const i=document.querySelectorAll(".dishform input");i[0].value="Fish soup";i[1].value="Soup";i[2].value="4,500";})()`);
+  await c.click("Add","form button");ok("new dish on waiter",await (async()=>{await w.click("Add food");return w.has("Soup")})());
+  await c.shot("6-menu");
+  await c.ev(`(async()=>{const t=new DataTransfer();t.items.add(new File([await(await fetch("data:application/octet-stream;base64,${fs.readFileSync("tests/menu.xlsx").toString("base64")}")).blob()],"menu.xlsx"));const p=document.querySelector("input[type=file]");p.files=t.files;p.dispatchEvent(new Event("change"))})()`);
+  ok("excel preview",await c.has("1 new · 0 changed · 3 the same"),await c.ev("document.querySelector('dialog')?.innerText||document.getElementById('toast')?.innerText"));await c.shot("6b-excel");
+  await c.click("Save 1");ok("excel dish on waiter",await (async()=>{await w.click("Rice",".chip");return w.has("Fried rice")})());
+  // typing survives an incoming order
+  await c.ev(`(()=>{const i=document.querySelector(".dishform input");i.focus();i.value="half typ"})()`);
+  await k.click("Sold out");await k.click("ရှမ်းခေါက်ဆွဲ");await k.click("Close");
+  await w.click("Noodles",".chip");ok("sold out on waiter",await w.has("Sold out"));
+  await sleep(400);
+  ok("typing and focus survive",await c.ev(`(()=>{const i=document.querySelector(".dishform input");return i.value==="half typ"&&document.activeElement===i})()`));
+  // pay
+  await c.click("Tables",".chip");await c.click("5",".table");await c.click("Discount");await c.shot("7a-discount");await c.click("10%");
+  ok("discount on counter",await c.has("Discount 10%")&&await c.has("8,100 Ks"));
+  ok("discount reaches the waiter's table",await w2.has("8,100 Ks"));
+  ok("waiter cannot give a discount",await post(w,"bill/1/discount",{percent:50})===403);
+  await c.click("Discount");await c.ev(`(()=>{const i=document.querySelector("dialog input");i.value="1,000";i.form.requestSubmit()})()`);
+  ok("amount discount",await c.has("8,000 Ks"));await c.shot("7b-discounted");
+  await c.click("Pay");
+  await c.ev(`(()=>{const i=document.querySelector("dialog input");i.value="10000";i.dispatchEvent(new Event("input"))})()`);
+  ok("change shown",await c.has("Change: 2,000 Ks"));await c.shot("7-pay");
+  await c.ev("window.print=()=>{window.printed=true}");
+  await c.click("Cash + receipt");ok("printed",await until(()=>c.ev("window.printed")));
+  const paper=()=>c.ev(`document.getElementById("receipt").textContent`);
+  ok("receipt shows the discount",/Subtotal9,000 KsDiscount−1,000 KsTotal 8,000 Ks/.test(await paper()),await paper());
+  await c.click("2",".table");await c.ev("window.printed=false");await c.click("Print bill");await until(()=>c.ev("window.printed"));
+  ok("receipt without discount is plain",/3,000Total 3,000 KsThank you!$/.test(await paper()),await paper());
+  await c.ev("window.printed=false");await c.click("Today",".chip");await c.click("Print");await until(()=>c.ev("window.printed"));
+  await c.cmd("Emulation.setEmulatedMedia",{media:"print"});await c.shot("8-receipt");await c.cmd("Emulation.setEmulatedMedia",{media:""});
+  await c.click("Today",".chip");ok("today total",await c.has("8,000 Ks")&&await c.has("Discounts given"));await c.shot("9-today");
+  await c.click("Set-up",".chip");await c.has("Shows only what to cook");await c.shot("10-setup");
+  // power cut: kill the server, order meanwhile, restart
+  await w.click("‹ Tables");await w.click("3",".table");await w.click("Rice",".chip");await w.click("ထမင်းကြော်");
+  srv.kill("SIGKILL");await sleep(300);await w.click("Send 1");
+  ok("waiter told offline",await w.has("No connection"));await w.shot("11-offline");
+  srv=startSrv();
+  ok("order arrives by itself after restart",await k.has("Table 3",15000),await k.text());
+  const s=await(await fetch(`http://localhost:${port}/api/state`)).json();
+  ok("saved once",s.tables[2].bill?.total===3500,JSON.stringify(s.tables[2]));
+  ok("older order survived kill",s.tables[1].bill?.total===3000);
+  await w.go(lan+"/kitchen");ok("waiter phone cannot stay on the kitchen page",await until(async()=>(await w.ev("location.pathname"))==="/"));
+  await c.click("New code");ok("old waiter code no longer works",await until(async()=>(await w.ev(`fetch("/api/state").then(r=>r.status)`))===403));
+  ok("kitchen still joined",await k.ev(`fetch("/api/state").then(r=>r.status)`)===200);
+  // edges: access
+  const st=async(u,o)=>(await fetch(u,o)).status, J={method:"POST",headers:{"Content-Type":"application/json"}};
+  ok("stranger cannot read",await st(lan+"/api/state")===403);
+  ok("stranger cannot order",await st(lan+"/api/order",{...J,body:"{}"})===403);
+  ok("joined tablet cannot pay",await w.ev(`fetch("/api/bill/2/pay",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"total":3000,"method":"cash"}'}).then(r=>r.status)`)===403);
+  ok("joined tablet cannot change prices",await w.ev(`fetch("/api/dish",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"name":"x","price":1,"kitchen":true}'}).then(r=>r.status)`)===403);
+  ok("form post without json refused",await st(`http://localhost:${port}/api/new-code/waiter`,{method:"POST"})>=400);
+  const b=await fetch(`http://localhost:${port}/api/backup`);const by=Buffer.from(await b.arrayBuffer());fs.writeFileSync(out+"/backup.db",by);
+  ok("backup is a database",by.subarray(0,15).toString()==="SQLite format 3");
+  for(const[n,p]of[["waiter",w],["waiter 2",w2],["kitchen",k],["counter",c]]){ok(n+" no script errors",!p.errors.length,p.errors.join("\n"));
+    ok(n+" fits the width",await p.ev("document.documentElement.scrollWidth<=innerWidth"))}
+}catch(e){console.log("FAIL",e);fails++}
+finally{srv.kill();br.kill();await sleep(800);fs.rmSync(data,{recursive:true,force:true});fs.rmSync(prof,{recursive:true,force:true});
+console.log(fails?`${fails} FAILED`:"ALL OK",(Date.now()-T0)/1000+"s");process.exit(fails?1:0)}

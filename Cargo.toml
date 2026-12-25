@@ -1,0 +1,19 @@
+[package]
+name = "table-order"
+version = "0.1.0"
+edition = "2021"
+description = "Restaurant orders over local Wi-Fi: waiter, kitchen and counter"
+
+[dependencies]
+axum = "0.8"
+calamine = "0.41.0"
+csv = "1.4.0"
+futures-util = { version = "0.3", default-features = false }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal"] }
+
+[profile.release]
+strip = true
