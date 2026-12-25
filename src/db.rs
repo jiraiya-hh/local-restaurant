@@ -1,6 +1,6 @@
 //! The database file: tables, settings, the log and backups.
 
-use crate::error::Result;
+use crate::error::{refuse, Result};
 use rusqlite::{params, Connection};
 use std::path::Path;
 
@@ -160,6 +160,21 @@ pub fn log(conn: &Connection, who: &str, what: &str) -> Result<()> {
 pub fn copy_to(conn: &Connection, path: &Path) -> Result<()> {
 	conn.execute("VACUUM INTO ?", [path.to_string_lossy()])?;
 	Ok(())
+}
+
+/// Keeps a copy of the data as the old version left it.
+pub fn backup_before_update(conn: &Connection, folder: &Path, version: &str) -> Result<()> {
+	let file = folder
+		.join("backups")
+		.join(format!("before-update-from-{version}.db"));
+	if file.exists() {
+		if let Err(e) = std::fs::remove_file(&file) {
+			return refuse(format!(
+				"The backup before the update could not be made: {e}"
+			));
+		}
+	}
+	copy_to(conn, &file)
 }
 
 pub fn today(conn: &Connection) -> Result<String> {

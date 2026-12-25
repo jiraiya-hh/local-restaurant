@@ -60,7 +60,7 @@ pub fn state(conn: &Connection, role: Role) -> Result<Value> {
 	)?;
 	let now: i64 = conn.query_row("SELECT unixepoch()", [], |r| r.get(0))?;
 	let mut all = json!({
-		"role": role.name(), "now": now, "menu": menu, "waiting": waiting,
+		"role": role.name(), "version": crate::update::VERSION, "now": now, "menu": menu, "waiting": waiting,
 		"shop": db::setting(conn, "shop")?, "currency": db::setting(conn, "currency")?,
 		"late_after": db::late_after(conn)?,
 	});

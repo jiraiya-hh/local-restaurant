@@ -7,6 +7,7 @@ mod error;
 mod menu;
 mod orders;
 mod sheet;
+mod update;
 mod view;
 
 use std::io::{IsTerminal, Read, Write};
@@ -63,6 +64,10 @@ fn options() -> Outcome<Options> {
 		match arg.as_str() {
 			"--folder" => found.folder = args.next().ok_or(HELP)?.into(),
 			"--port" => found.port = args.next().ok_or(HELP)?.parse()?,
+			"--version" => {
+				println!("local-restaurant {}", update::VERSION);
+				std::process::exit(0);
+			}
 			"--demo" => found.demo = true,
 			"--no-browser" => found.browser = false,
 			_ => return Err(HELP.into()),
@@ -146,6 +151,18 @@ fn open_browser(address: &str) {
 	}
 }
 
+/// Opens the port. Just after an update, the old program may need a moment to let go.
+async fn take_port(port: u16, patient: bool) -> std::io::Result<TcpListener> {
+	let mut tries = if patient { 50 } else { 1 };
+	loop {
+		tries -= 1;
+		match TcpListener::bind(("0.0.0.0", port)).await {
+			Err(_) if tries > 0 => tokio::time::sleep(Duration::from_millis(200)).await,
+			result => return result,
+		}
+	}
+}
+
 /// True when the program on this port is another copy of this one.
 fn already_running(port: u16) -> bool {
 	let ask =
@@ -175,9 +192,12 @@ async fn main() {
 
 async fn run() -> Outcome<()> {
 	let options = options()?;
+	// Asked now, because an update renames the running program.
+	let program = std::env::current_exe()?;
+	let updated = std::env::var_os(update::JUST_UPDATED).is_some();
 	let counter = format!("http://localhost:{}/counter", options.port);
 	// The port comes first: a second copy must not touch the data.
-	let listener = match TcpListener::bind(("0.0.0.0", options.port)).await {
+	let listener = match take_port(options.port, updated).await {
 		Ok(listener) => listener,
 		Err(_) if already_running(options.port) => {
 			println!("It is already running.");
@@ -209,17 +229,26 @@ async fn run() -> Outcome<()> {
 		joining: Arc::default(),
 		folder: options.folder.clone(),
 		port: options.port,
+		program: program.clone(),
+		restart: Arc::default(),
 	};
+	let restart = app.restart.clone();
 	println!("Local Restaurant is running. Keep this window open.");
 	println!("Counter:  {counter}");
 	println!("Data:     {}", options.folder.display());
 	let service = api::router(app).into_make_service_with_connect_info::<SocketAddr>();
-	if options.browser {
+	// After an update the page is still open and loads itself again.
+	if options.browser && !updated {
 		open_browser(&counter);
 	}
 	tokio::select! {
 		ended = axum::serve(listener, service) => ended?,
 		stop = tokio::signal::ctrl_c() => stop?,
+		() = restart.notified() => {
+			// Long enough for the counter to get its answer.
+			tokio::time::sleep(Duration::from_millis(500)).await;
+			update::restart(&program)?;
+		}
 	}
 	Ok(())
 }

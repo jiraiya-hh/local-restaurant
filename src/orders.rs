@@ -336,6 +336,15 @@ pub fn total(conn: &Connection, bill: i64) -> Result<i64> {
 	Ok(dishes - discount::of(conn, bill)?.taken_off(dishes))
 }
 
+/// True while any table still has to pay.
+pub fn any_open(conn: &Connection) -> Result<bool> {
+	Ok(conn.query_row(
+		"SELECT EXISTS (SELECT 1 FROM bill WHERE status = 'open')",
+		[],
+		|r| r.get(0),
+	)?)
+}
+
 /// The dishes before any discount.
 pub fn subtotal(conn: &Connection, bill: i64) -> Result<i64> {
 	Ok(conn.query_row(

@@ -2,7 +2,7 @@
 
 use crate::db::Role;
 use crate::error::{refuse, Error, Result};
-use crate::{db, discount, menu, orders, sheet, view};
+use crate::{db, discount, menu, orders, sheet, update, view};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, Method, StatusCode};
@@ -35,6 +35,9 @@ pub struct App {
 	pub joining: Arc<tokio::sync::Mutex<()>>,
 	pub folder: PathBuf,
 	pub port: u16,
+	pub program: PathBuf,
+	/// Rung when a new version is in place.
+	pub restart: Arc<tokio::sync::Notify>,
 }
 
 type Done = Result<Json<Value>>;
@@ -76,6 +79,7 @@ pub fn router(app: App) -> Router {
 		.route("/api/shop", get(shop).post(save_shop))
 		.route("/api/new-code/{role}", post(new_code))
 		.route("/api/backup", get(backup))
+		.route("/api/update", get(look_for_update).post(install_update))
 		.route_layer(middleware::from_fn(only_counter));
 	let waiter = Router::new()
 		.route("/api/order", post(place))
@@ -498,6 +502,33 @@ async fn new_code(State(app): State<App>, Path(role): Path<String>) -> Done {
 		_ => return refuse("There is no such screen."),
 	};
 	app.change(|c| db::new_code(c, role))
+}
+
+/// Runs slow work, such as a download, without holding up the orders.
+async fn aside<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+	match tokio::task::spawn_blocking(work).await {
+		Ok(result) => result,
+		Err(e) => refuse(format!("This stopped unexpectedly: {e}")),
+	}
+}
+
+async fn look_for_update() -> Result<Json<update::Offer>> {
+	Ok(Json(aside(update::look).await?))
+}
+
+/// Backs up the data, puts the new version in place and starts it.
+async fn install_update(State(app): State<App>) -> Done {
+	{
+		let conn = app.db();
+		if orders::any_open(&conn)? {
+			return refuse("Some tables still have an open bill. Please update when all are paid.");
+		}
+		db::backup_before_update(&conn, &app.folder, update::VERSION)?;
+	}
+	let program = app.program.clone();
+	aside(move || update::install(&program)).await?;
+	app.restart.notify_one();
+	Ok(Json(json!({ "ok": true })))
 }
 
 /// Downloads a complete copy of the database, for a USB stick.

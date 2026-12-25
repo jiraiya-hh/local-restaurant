@@ -34,21 +34,29 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
       - run: cargo test --locked --release --target ${{ matrix.target }}
       - run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: The tag and the program have the same version
+        if: github.ref_type == 'tag'
+        run: test "$(target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }} --version)" = "local-restaurant ${GITHUB_REF_NAME#v}"
       - name: Serve one table with the finished program
         run: tests/smoke.sh target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }}
+      - name: Let an old version update itself
+        run: tests/update.sh --target ${{ matrix.target }}
       - name: Pack
         run: |
           folder=local-restaurant-${{ matrix.name }}
           mkdir "$folder"
+          # The bare program is what the update button downloads.
+          cp target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }} "$folder${{ matrix.exe }}.bare"
           cp target/${{ matrix.target }}/release/local-restaurant${{ matrix.exe }} README.md LICENSE "$folder"
           if [ "$RUNNER_OS" = Windows ]; then 7z a "$folder.zip" "$folder"
           else tar czf "$folder.tar.gz" "$folder"; fi
+          rm -r "$folder"
+          mv "$folder${{ matrix.exe }}.bare" "$folder${{ matrix.exe }}"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: |
-            local-restaurant-*.zip
-            local-restaurant-*.tar.gz
+            local-restaurant-*
           if-no-files-found: error
   publish:
     if: startsWith(github.ref, 'refs/tags/v')

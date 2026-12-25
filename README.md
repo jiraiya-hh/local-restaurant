@@ -48,11 +48,19 @@ Dishes that are not in the file stay on the menu.
 - Give the laptop a fixed address in the router, or the tablets must scan again when it changes.
 - The Wi-Fi traffic is not encrypted. Keep staff on their own Wi-Fi, apart from guests.
 
+## Update
+
+**Set-up → Look for an update**, with internet and after all bills are paid. The data is
+backed up, the download is checked and tried out, and the program restarts by itself. The
+earlier version stays in the same folder as `local-restaurant-old`. The program never looks
+for updates on its own.
+
 ## Build and check
 
     cargo build --release
 
     cargo test                              # orders, bills and payment
+    tests/update.sh                         # an old version updates itself to a new one
     cargo build && node tests/evening.mjs   # a whole evening in a real browser (needs Chromium)
 
 ## Licence

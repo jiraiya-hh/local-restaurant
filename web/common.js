@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const myName = () => localStorage.getItem("name") || "";
 let state = null;
 let clockGap = 0;
+let version = null;
 
 /** Makes an element. Text is always added as text, never as HTML. */
 function h(tag, props, ...children) {
@@ -20,8 +21,8 @@ const money = (n) => `${n.toLocaleString("en-US")} ${state ? state.currency : ""
 const minutes = (at) => Math.max(0, Math.floor((Date.now() / 1000 + clockGap - at) / 60));
 
 /** Asks the counter; with a body it is a change. err.refused: the counter answered no. */
-async function api(path, body) {
-	const options = { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined };
+async function api(path, body, seconds = 8) {
+	const options = { signal: AbortSignal.timeout ? AbortSignal.timeout(seconds * 1000) : undefined };
 	if (body !== undefined) {
 		options.method = "POST";
 		const file = body instanceof Blob;
@@ -110,6 +111,9 @@ function live(draw) {
 					location.replace("/");
 					return;
 				}
+				// After an update every screen loads its new pages.
+				if (version && version !== state.version) { location.reload(); return; }
+				version = state.version;
 				clockGap = state.now - Date.now() / 1000;
 				online(true);
 				drawWhenFree(draw);

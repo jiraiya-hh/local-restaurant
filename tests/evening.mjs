@@ -122,7 +122,7 @@ await w2.click("I take it");
   await c.ev("window.printed=false");await c.click("Today",".chip");await c.click("Print");await until(()=>c.ev("window.printed"));
   await c.cmd("Emulation.setEmulatedMedia",{media:"print"});await c.shot("8-receipt");await c.cmd("Emulation.setEmulatedMedia",{media:""});
   await c.click("Today",".chip");ok("today total",await c.has("8,000 Ks")&&await c.has("Discounts given"));await c.shot("9-today");
-  await c.click("Set-up",".chip");await c.has("Shows only what to cook");await c.shot("10-setup");
+  await c.click("Set-up",".chip");await c.has("Shows only what to cook");await c.shot("10-setup");ok("version is shown",/This is version \d+\.\d+\.\d+/.test(await c.text()));
   // a long wait: the order of table 2 is made 26 minutes older
   ok("no warning too early",!(await c.text()).includes("has waited"));
   ok("wait shown on the waiter's table",await w2.has("Waits 0 min"));

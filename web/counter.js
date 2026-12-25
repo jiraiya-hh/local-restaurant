@@ -254,6 +254,32 @@ function joinCard({ role, code, qr }) {
 		} }, "New code"));
 }
 
+/** The version, and an update when the person asks for one. */
+function versionCard() {
+	const news = h("div");
+	const say = (text) => news.replaceChildren(h("p", {}, text));
+	const look = async () => {
+		say("Looking…");
+		try {
+			const offer = await api("update", undefined, 30);
+			if (!offer.newer) { say("This is the newest version."); return; }
+			news.replaceChildren(h("p", {}, h("b", {}, `Version ${offer.version} is ready.`)),
+				h("p", { class: "soft" }, "Update after closing. It takes a minute or two, "
+					+ "your data is backed up first, and the program restarts by itself."),
+				h("button", { class: "main", onclick: install }, "Update now"));
+		} catch (err) { say(err.message); }
+	};
+	const install = async () => {
+		say("Updating… please do not switch off the laptop.");
+		try {
+			await api("update", {}, 600);
+			say("Done. Starting the new version…");
+		} catch (err) { say(err.message); }
+	};
+	return h("section", {}, h("h2", {}, "Version"), h("p", {}, `This is version ${state.version}.`),
+		h("button", { onclick: look }, "Look for an update"), news);
+}
+
 let setupPanel = null;
 /** Made once per visit, for the same reason as the dish form. */
 function buildSetup() {
@@ -280,7 +306,8 @@ function buildSetup() {
 					late_after: Math.round(Number(late.value)) })) toast("Saved.");
 			} }, "Save"),
 			h("h2", {}, "Backup"), h("p", {}, "Save a copy on a USB stick at the end of each day."),
-			h("a", { class: "button", href: "/api/backup" }, "Save a backup")));
+			h("a", { class: "button", href: "/api/backup" }, "Save a backup")),
+		versionCard());
 }
 
 function setupTab() {
